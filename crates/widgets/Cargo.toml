@@ -1,0 +1,15 @@
+[package]
+name = "gpui-widgets"
+version = "0.1.0"
+description = "GPUI widgets that look and feel native on macOS, Windows and Linux desktops"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Compile every look into release builds too (debug builds always have them all).
+all-looks = []
+
+[dependencies]
+gpui.workspace = true
+log.workspace = true

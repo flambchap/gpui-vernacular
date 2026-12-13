@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
+
+//! GPUI widgets that look and feel like the native controls of the desktop
+//! they run on. See `docs/vision.md` for the design.
+//!
+//! ```ignore
+//! gpui_widgets::init(cx);
+//! // …
+//! div().child(gpui_widgets::Button::new("Advanced…"))
+//! ```
+
+#[cfg(not(any(look_macos)))]
+compile_error!(
+    "gpui-widgets has no look for this target platform yet. \
+     Build in debug or enable the `all-looks` feature to use another platform's look."
+);
+
+mod button;
+mod look;
+mod looks;
+mod theme;
+
+pub use button::Button;
+pub use look::{Look, init, look, set_look};
+pub use theme::{Appearance, ButtonColors, Colors, Theme};

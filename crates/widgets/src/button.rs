@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
+
+use std::rc::Rc;
+
+use gpui::{App, ClickEvent, ElementId, IntoElement, RenderOnce, SharedString, Window};
+
+use crate::look::Look;
+use crate::looks;
+use crate::theme::Theme;
+
+pub(crate) type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+
+/// A push button with a text label, drawn in the active look.
+///
+/// ```ignore
+/// Button::new("Advanced…").on_click(|_, _, _| println!("clicked"))
+/// ```
+#[derive(IntoElement)]
+pub struct Button {
+    pub(crate) id: ElementId,
+    pub(crate) label: SharedString,
+    pub(crate) disabled: bool,
+    pub(crate) on_click: Option<ClickHandler>,
+}
+
+impl Button {
+    /// A button showing `label`. Its element id defaults to the label; set
+    /// [`Button::id`] when two buttons in the same parent share a label.
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        let label = label.into();
+        Button {
+            id: ElementId::Name(label.clone()),
+            label,
+            disabled: false,
+            on_click: None,
+        }
+    }
+
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+
+    /// A disabled button is dimmed and ignores clicks.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn on_click(
+        mut self,
+        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_click = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl RenderOnce for Button {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = Theme::current(window, cx);
+        match theme.look {
+            #[cfg(look_macos)]
+            Look::MacOs => looks::macos::button(self, &theme),
+        }
+    }
+}
