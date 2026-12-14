@@ -13,3 +13,8 @@ all-looks = []
 [dependencies]
 gpui.workspace = true
 log.workspace = true
+
+[dev-dependencies]
+# Tests compile Metal shaders at runtime, so they run without full Xcode.
+# Not enabled for normal builds: apps choose this themselves.
+gpui = { workspace = true, features = ["runtime_shaders"] }
