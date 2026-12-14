@@ -1,0 +1,14 @@
+[package]
+name = "gallery"
+version = "0.1.0"
+description = "Demo app showing gpui-widgets in the current look"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# runtime_shaders: compile Metal shaders at startup, so building does not need
+# the full Xcode `metal` compiler (Command Line Tools are enough).
+gpui = { workspace = true, features = ["runtime_shaders"] }
+gpui-widgets.workspace = true

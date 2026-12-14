@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crate"]
+members = ["crates/gallery", "crates/widgets"]
 
 [workspace.package]
 edition = "2024"
@@ -10,3 +10,4 @@ repository = "https://github.com/flambchap/gpui-widgets"
 [workspace.dependencies]
 gpui = "0.2.2"
 log = "0.4"
+gpui-widgets = { path = "crates/widgets" }

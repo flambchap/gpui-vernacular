@@ -60,7 +60,8 @@ keep apps small.
 | Any build with `all-looks`     | All                               |
 
 Debug builds include every look so any look can be previewed on any
-machine. The `all-looks` Cargo feature forces them into a release build.
+machine. The `all-looks` Cargo feature forces them into a release build
+(for a gallery or screenshot tool, for example).
 
 A look that is not compiled in does not exist in the `Look` enum, so naming
 it is a compile error. **Trade-off:** code such as
@@ -68,10 +69,10 @@ it is a compile error. **Trade-off:** code such as
 release build. Run `cargo build --release` in CI for every target platform
 to catch this early, and wrap such code in the matching `cfg`.
 
-The selection is done in `crate/build.rs`, which sets a
+The selection is done in `crates/widgets/build.rs`, which sets a
 `look_<name>` cfg for every look that is both implemented and allowed for
 the build. Every look the library knows, compiled in or not, is listed once
-in the internal `LookId` enum (`crate/src/look_id.rs`), which both
+in the internal `LookId` enum (`crates/widgets/src/look_id.rs`), which both
 `build.rs` and the library use. The public `Look` enum has only the
 compiled-in looks.
 
@@ -163,3 +164,9 @@ macOS 26 look, regular size:
 
 Planned for the button: the default (accent-colored) style, other control
 sizes, the keyboard focus ring, and activation with Space/Enter.
+
+## The gallery
+
+`crates/gallery` is a demo app. It opens one maximized window whose
+background follows the system theme, and shows the widgets in the current
+look. It will grow to show every widget in every compiled-in look.
