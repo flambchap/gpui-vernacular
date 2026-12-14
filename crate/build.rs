@@ -8,17 +8,17 @@
 
 use std::env;
 
-/// Every look the library knows about.
-const ALL_LOOKS: &[&str] = &["macos", "windows11", "adwaita", "breeze", "cosmic"];
+#[allow(dead_code)]
+#[path = "src/look_id.rs"]
+mod look_id;
 
-/// Looks that have an implementation so far. Add a name here when its module
-/// under `src/looks/` lands.
-const IMPLEMENTED: &[&str] = &["macos"];
+use look_id::LookId;
 
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
-    for look in ALL_LOOKS {
-        println!("cargo::rustc-check-cfg=cfg(look_{look})");
+    println!("cargo::rerun-if-changed=src/look_id.rs");
+    for id in LookId::ALL {
+        println!("cargo::rustc-check-cfg=cfg(look_{})", id.name());
     }
 
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
@@ -26,19 +26,24 @@ fn main() {
         .unwrap_or_default()
         .split(',')
         .any(|family| family == "unix");
-    let native: &[&str] = match os.as_str() {
-        "macos" => &["macos"],
-        "windows" => &["windows11"],
-        _ if unix => &["adwaita", "breeze", "cosmic"],
+    let native: &[LookId] = match os.as_str() {
+        "macos" => &[LookId::MacOs],
+        "windows" => &[LookId::Windows11],
+        _ if unix => &[
+            LookId::Adwaita,
+            LookId::Breeze,
+            LookId::Cosmic,
+            LookId::Elementary,
+        ],
         _ => &[],
     };
 
     let debug = env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some();
     let all_looks = env::var_os("CARGO_FEATURE_ALL_LOOKS").is_some();
 
-    for look in IMPLEMENTED {
-        if debug || all_looks || native.contains(look) {
-            println!("cargo::rustc-cfg=look_{look}");
+    for id in LookId::ALL {
+        if id.is_implemented() && (debug || all_looks || native.contains(&id)) {
+            println!("cargo::rustc-cfg=look_{}", id.name());
         }
     }
 }

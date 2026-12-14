@@ -17,6 +17,7 @@ compile_error!(
 
 mod button;
 mod look;
+mod look_id;
 mod looks;
 mod theme;
 

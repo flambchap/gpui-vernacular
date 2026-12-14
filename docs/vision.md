@@ -4,8 +4,8 @@
 
 `gpui-widgets` is a library of widgets for [GPUI](https://www.gpui.rs) apps
 that look and feel like the native controls of the desktop they run on:
-Cocoa on macOS, Windows 11 controls on Windows, and libadwaita, Breeze or
-COSMIC on Linux.
+Cocoa on macOS, Windows 11 controls on Windows, and libadwaita, Breeze,
+COSMIC or elementary OS on Linux.
 
 A GPUI app built with these widgets should not look like a web page or a
 custom-themed game UI. A button on macOS should look and behave like an
@@ -22,7 +22,7 @@ button.
   widget API.
 - **Modern designs only.** Each look copies the current design of its
   platform and nothing older: macOS 26 (Tahoe), Windows 11, libadwaita,
-  KDE Plasma 6 Breeze, COSMIC.
+  KDE Plasma 6 Breeze, COSMIC, elementary OS.
 - **Close, not pixel-perfect.** The goal is that the widget feels native to
   someone used to the platform: sizes, shapes, colors, fonts and behavior
   (for example, macOS buttons have no hover effect). Exact pixel matching is
@@ -37,6 +37,14 @@ button.
 | `Adwaita`   | GNOME (libadwaita)    | Planned |
 | `Breeze`    | KDE Plasma 6 (Qt 6)   | Planned |
 | `Cosmic`    | COSMIC (libcosmic)    | Planned |
+| `Elementary`| elementary OS (Pantheon, Granite) | Planned |
+
+Linux desktops without a design system of their own (Xfce, Cinnamon,
+MATE, Budgie, LXQt, …) use whichever GTK or Qt theme the user picked. The
+library does not copy those themes; such desktops get the closest look
+instead (see detection below). Theme families like Yaru on Ubuntu are
+covered by accent colors rather than looks of their own: on current Ubuntu,
+GNOME apps are libadwaita with an orange accent.
 
 ## Which looks are compiled in
 
@@ -47,7 +55,7 @@ keep apps small.
 |--------------------------------|-----------------------------------|
 | Release, macOS                 | `MacOs`                           |
 | Release, Windows               | `Windows11`                       |
-| Release, Linux and other Unix  | `Adwaita`, `Breeze`, `Cosmic`     |
+| Release, Linux and other Unix  | `Adwaita`, `Breeze`, `Cosmic`, `Elementary` |
 | Debug (any platform)           | All                               |
 | Any build with `all-looks`     | All                               |
 
@@ -62,7 +70,10 @@ to catch this early, and wrap such code in the matching `cfg`.
 
 The selection is done in `crate/build.rs`, which sets a
 `look_<name>` cfg for every look that is both implemented and allowed for
-the build.
+the build. Every look the library knows, compiled in or not, is listed once
+in the internal `LookId` enum (`crate/src/look_id.rs`), which both
+`build.rs` and the library use. The public `Look` enum has only the
+compiled-in looks.
 
 ## Choosing the look at runtime
 
@@ -71,15 +82,22 @@ in this order, first match wins:
 
 1. **The app**: `gpui_widgets::set_look(cx, Look::…)`.
 2. **The user**: the `GPUI_WIDGETS_LOOK` environment variable
-   (`macos`, `windows11`, `adwaita`, `breeze`, `cosmic`). A value naming a
+   (`macos`, `windows11`, `adwaita`, `breeze`, `cosmic`, `elementary`).
+   A value naming a
    look that is not compiled in, or an unknown value, is ignored with a
    warning.
 3. **Detection**:
    - macOS → `MacOs`
    - Windows → `Windows11`
    - Linux and other Unix, from `XDG_CURRENT_DESKTOP` (a colon-separated
-     list): `COSMIC` → `Cosmic`; `KDE` → `Breeze`; GNOME and everything
-     else (XFCE, Cinnamon, a bare window manager, …) → `Adwaita`.
+     list, compared case-insensitively), first match wins:
+
+     | `XDG_CURRENT_DESKTOP` contains | Look         |
+     |--------------------------------|--------------|
+     | `COSMIC`                       | `Cosmic`     |
+     | `KDE`, `LXQt`                  | `Breeze`     |
+     | `Pantheon`                     | `Elementary` |
+     | anything else: `GNOME`, `X-Cinnamon`, `XFCE`, `MATE`, `Budgie`, `Deepin`, a bare window manager, … | `Adwaita` |
 
 The look is chosen once at startup and stored app-wide; the desktop
 environment does not change while an app runs. Changing it with `set_look`
@@ -92,13 +110,28 @@ user switches, every widget redraws in the new colors. Widgets read the
 window's current appearance (`Window::appearance`) every time they are
 drawn.
 
+### High contrast (planned)
+
+Adwaita, Breeze, COSMIC, macOS (Increase Contrast) and Windows (contrast
+themes) all have a high-contrast mode for accessibility. It will be a
+variant inside each look, alongside light and dark, not a separate look:
+each look will carry color tables for light, dark, and their high-contrast
+versions.
+
 ### Colors
 
 For now each look carries built-in color tables for Light and Dark,
 measured from the real platform controls. All colors are looked up in one
 place, `Theme::resolve`, so a later version can read live system colors
-(for example `NSColor` on macOS, which would also pick up Increase
-Contrast and the accent color) without changing any widget.
+without changing any widget:
+
+- **macOS**: `NSColor`, which also gives Increase Contrast and the accent
+  color.
+- **Linux (planned)**: the XDG Desktop Portal setting namespace
+  `org.freedesktop.appearance`, which GNOME, KDE and COSMIC all provide:
+  `color-scheme` (light/dark), `accent-color` (the user's accent, e.g.
+  GNOME 47+ accents and Ubuntu's orange) and `contrast` (high contrast).
+  One API covers every Linux look.
 
 The `Theme` also gives apps the colors they need around the widgets, such
 as the window background.

@@ -4,11 +4,10 @@
 
 use gpui::{App, Global};
 
+use crate::look_id::LookId;
+
 /// Environment variable a user can set to override the detected look.
 pub const LOOK_ENV_VAR: &str = "GPUI_WIDGETS_LOOK";
-
-/// Names of every look the library knows, compiled in or not.
-const KNOWN_NAMES: &[&str] = &["macos", "windows11", "adwaita", "breeze", "cosmic"];
 
 /// The platform style widgets are drawn in.
 ///
@@ -31,16 +30,24 @@ impl Look {
 
     /// The look's short name, as used by `GPUI_WIDGETS_LOOK`.
     pub fn name(self) -> &'static str {
-        match self {
-            #[cfg(look_macos)]
-            Look::MacOs => "macos",
-        }
+        self.id().name()
     }
 
     /// The compiled-in look with this name, if any. Case-insensitive.
     pub fn from_name(name: &str) -> Option<Look> {
-        let name = name.trim().to_ascii_lowercase();
-        Look::ALL.iter().copied().find(|look| look.name() == name)
+        LookId::from_name(name).and_then(Look::from_id)
+    }
+
+    pub(crate) fn id(self) -> LookId {
+        match self {
+            #[cfg(look_macos)]
+            Look::MacOs => LookId::MacOs,
+        }
+    }
+
+    /// The look for `id`, if it is compiled into this build.
+    pub(crate) fn from_id(id: LookId) -> Option<Look> {
+        Look::ALL.iter().copied().find(|look| look.id() == id)
     }
 }
 
@@ -93,44 +100,47 @@ fn state_mut(cx: &mut App) -> &mut LookState {
 
 /// The look for the platform this app runs on.
 fn detect() -> Look {
-    let wanted = native_look_name(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref());
-    Look::from_name(wanted).unwrap_or_else(|| {
+    let wanted = native_look(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref());
+    Look::from_id(wanted).unwrap_or_else(|| {
         let fallback = Look::ALL[0];
         log::warn!(
-            "gpui-widgets: the `{wanted}` look is not implemented yet; using `{}`",
+            "gpui-widgets: the `{}` look is not implemented yet; using `{}`",
+            wanted.name(),
             fallback.name()
         );
         fallback
     })
 }
 
-/// Name of the platform's native look. `xdg_desktop` is the value of
+/// The platform's native look. `xdg_desktop` is the value of
 /// `XDG_CURRENT_DESKTOP`, used on Linux and other Unix systems.
-#[cfg_attr(target_os = "macos", allow(unused_variables))]
-fn native_look_name(xdg_desktop: Option<&str>) -> &'static str {
+#[cfg_attr(any(target_os = "macos", target_os = "windows"), allow(unused_variables))]
+fn native_look(xdg_desktop: Option<&str>) -> LookId {
     if cfg!(target_os = "macos") {
-        "macos"
+        LookId::MacOs
     } else if cfg!(target_os = "windows") {
-        "windows11"
+        LookId::Windows11
     } else {
-        desktop_look_name(xdg_desktop)
+        desktop_look(xdg_desktop)
     }
 }
 
 /// Picks a Linux look from `XDG_CURRENT_DESKTOP` (a colon-separated list).
-fn desktop_look_name(xdg_desktop: Option<&str>) -> &'static str {
-    let desktops: Vec<String> = xdg_desktop
+fn desktop_look(xdg_desktop: Option<&str>) -> LookId {
+    let desktops: Vec<&str> = xdg_desktop
         .unwrap_or_default()
         .split(':')
-        .map(|desktop| desktop.trim().to_ascii_uppercase())
+        .map(str::trim)
         .collect();
-    let has = |name: &str| desktops.iter().any(|desktop| desktop == name);
+    let has = |name: &str| desktops.iter().any(|desktop| desktop.eq_ignore_ascii_case(name));
     if has("COSMIC") {
-        "cosmic"
-    } else if has("KDE") {
-        "breeze"
+        LookId::Cosmic
+    } else if has("KDE") || has("LXQt") {
+        LookId::Breeze
+    } else if has("Pantheon") {
+        LookId::Elementary
     } else {
-        "adwaita"
+        LookId::Adwaita
     }
 }
 
@@ -141,16 +151,17 @@ fn env_look(value: Option<&str>) -> Option<Look> {
     if value.is_empty() {
         return None;
     }
-    let look = Look::from_name(value);
+    let Some(id) = LookId::from_name(value) else {
+        let names: Vec<&str> = LookId::ALL.iter().map(|id| id.name()).collect();
+        log::warn!(
+            "gpui-widgets: unknown {LOOK_ENV_VAR}={value}; expected one of {}",
+            names.join(", ")
+        );
+        return None;
+    };
+    let look = Look::from_id(id);
     if look.is_none() {
-        if KNOWN_NAMES.contains(&value.to_ascii_lowercase().as_str()) {
-            log::warn!("gpui-widgets: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it");
-        } else {
-            log::warn!(
-                "gpui-widgets: unknown {LOOK_ENV_VAR}={value}; expected one of {}",
-                KNOWN_NAMES.join(", ")
-            );
-        }
+        log::warn!("gpui-widgets: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it");
     }
     look
 }
@@ -161,13 +172,40 @@ mod tests {
 
     #[test]
     fn linux_desktops_map_to_looks() {
-        assert_eq!(desktop_look_name(Some("GNOME")), "adwaita");
-        assert_eq!(desktop_look_name(Some("ubuntu:GNOME")), "adwaita");
-        assert_eq!(desktop_look_name(Some("KDE")), "breeze");
-        assert_eq!(desktop_look_name(Some("COSMIC")), "cosmic");
-        assert_eq!(desktop_look_name(Some("pop:COSMIC")), "cosmic");
-        assert_eq!(desktop_look_name(Some("XFCE")), "adwaita");
-        assert_eq!(desktop_look_name(None), "adwaita");
+        let cases = [
+            (Some("GNOME"), LookId::Adwaita),
+            (Some("ubuntu:GNOME"), LookId::Adwaita),
+            (Some("Budgie:GNOME"), LookId::Adwaita),
+            (Some("X-Cinnamon"), LookId::Adwaita),
+            (Some("XFCE"), LookId::Adwaita),
+            (Some("MATE"), LookId::Adwaita),
+            (Some("KDE"), LookId::Breeze),
+            (Some("LXQt"), LookId::Breeze),
+            (Some("COSMIC"), LookId::Cosmic),
+            (Some("pop:COSMIC"), LookId::Cosmic),
+            (Some("Pantheon"), LookId::Elementary),
+            (None, LookId::Adwaita),
+        ];
+        for (desktop, expected) in cases {
+            assert_eq!(desktop_look(desktop), expected, "{desktop:?}");
+        }
+    }
+
+    #[test]
+    fn look_ids_round_trip_through_names() {
+        for id in LookId::ALL {
+            assert_eq!(LookId::from_name(id.name()), Some(id));
+            assert_eq!(LookId::from_name(&id.name().to_uppercase()), Some(id));
+        }
+        assert_eq!(LookId::from_name("nonsense"), None);
+    }
+
+    #[test]
+    fn every_compiled_look_is_implemented() {
+        for look in Look::ALL {
+            assert!(look.id().is_implemented());
+            assert_eq!(Look::from_id(look.id()), Some(*look));
+        }
     }
 
     #[test]
@@ -175,6 +213,8 @@ mod tests {
         assert_eq!(env_look(None), None);
         assert_eq!(env_look(Some("")), None);
         assert_eq!(env_look(Some("nonsense")), None);
+        // Known, but not implemented, so never compiled in.
+        assert_eq!(env_look(Some("elementary")), None);
         #[cfg(look_macos)]
         assert_eq!(env_look(Some(" MacOS ")), Some(Look::MacOs));
     }
