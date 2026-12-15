@@ -74,7 +74,7 @@ impl RenderOnce for Button {
         let theme = Theme::current(window, cx);
         match theme.look {
             #[cfg(look_macos)]
-            Look::MacOs => looks::macos::button(self, &theme),
+            Look::MacOs => looks::macos::button(self, &theme, window, cx),
             #[cfg(look_adwaita)]
             Look::Adwaita => looks::adwaita::button(self, &theme),
         }

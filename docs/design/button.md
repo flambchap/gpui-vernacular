@@ -37,6 +37,29 @@ Colors, the same for both sizes:
 - Label: `controlTextColor` (85 % opacity); disabled 25 % opacity.
 - No hover effect, as in AppKit.
 
+Behavior: pressing shows the pressed fill. Dragging the pointer off the
+button while the mouse button is down removes it, and dragging back shows it
+again, as in AppKit. The click happens only if the mouse button is released
+over the button, and only for the left mouse button.
+
+### What macOS has beyond the shared API
+
+From the macOS 26 SDK (`NSButton.h`, `NSButtonCell.h`, `NSCell.h`). None
+is implemented yet. "Shared API" marks extras that other platforms have
+too, so they belong in the shared API rather than in a look option.
+
+| Feature | AppKit | Becomes |
+|---------|--------|---------|
+| Default button (accent fill, Return) | `keyEquivalent = "\r"` | Shared API: libadwaita, Breeze and Windows all have one |
+| Cancel button (Escape) | `keyEquivalent = "\u{1b}"` | Shared API |
+| Destructive action (red label) | `hasDestructiveAction` | Shared API: libadwaita has `.destructive-action` |
+| Mini, large and extra large sizes | `NSControlSize.mini`, `.large`, `.extraLarge` (26) | Shared API: more `ControlSize` variants, which other looks map to their own sizes |
+| Bezel styles: toolbar, accessory bar, small square, circular, help, disclosure, push disclosure, badge, flexible push | `NSBezelStyle` | macOS look option, for example `macos::ButtonExt::macos_bezel(…)`. Help and disclosure buttons may be widgets of their own instead. |
+| Glass bezel | `NSBezelStyle.glass` (26) | macOS look option |
+| Border shape: capsule, rounded rectangle, circle | `borderShape` (26) | macOS look option. Capsule and circle are close to libadwaita's `.pill` and `.circular`; if both looks get them, move them to the shared API. |
+| Tint prominence: none, primary, secondary | `tintProminence` (26) | macOS look option |
+| Custom bezel color | `bezelColor` | macOS look option |
+
 ## Adwaita look
 
 From libadwaita 1.10 (GTK 4.24): its stylesheet, and a real `GtkButton`

@@ -68,6 +68,16 @@ Measured on macOS 26.7 with AppKit (`NSButton`, `NSFont`, `NSColor`).
 | Top hairline | 1 px `separatorColor`: black 9.8 % (light), white 9.8 % (dark) | Measured |
 | Text | `.SystemUIFont` 11 pt (`systemFontSize(for: .small)`), `secondaryLabelColor`: black 49.8 % (light), white 54.9 % (dark) | Measured |
 
+### What macOS has beyond the shared API
+
+None is implemented yet.
+
+| Feature | AppKit | Becomes |
+|---------|--------|---------|
+| Square `+` / `−` buttons joined to the bar's edge, the usual buttons in Mac bottom bars | `NSButton` with `NSBezelStyle.smallSquare` | Depends on the button's macOS bezel look option. Until then the guide's advice to use small push buttons is a stand-in, not the native choice. |
+| Dragging the bar moves the window, like the title bar | The content border area is part of the window frame | To verify on macOS 26, then do it in the macOS look without any option |
+| How the bar looks in an inactive window | The window frame draws it | To verify on macOS 26 |
+
 ## Adwaita look
 
 From libadwaita 1.10 (GTK 4.24): its stylesheet, and a real `GtkActionBar`

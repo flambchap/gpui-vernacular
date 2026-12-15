@@ -6,7 +6,7 @@
 //! `.push`, control sizes `.regular` and `.small`) and `NSColor` in the Aqua
 //! and Dark Aqua appearances. See `docs/design/` for each widget.
 
-use gpui::{AnyElement, Hsla, div, hsla, prelude::*, px, rgb};
+use gpui::{AnyElement, App, Entity, Hsla, MouseButton, Window, div, hsla, prelude::*, px, rgb};
 
 use crate::bottom_bar::BottomBar;
 use crate::button::Button;
@@ -106,12 +106,18 @@ pub(crate) fn theme(appearance: Appearance) -> Theme {
     }
 }
 
-/// A push button. Like AppKit, it has no hover effect.
-pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
+/// A push button. Like AppKit, it has no hover effect, and shows the pressed
+/// fill only while the pointer is over the pressed button.
+pub(crate) fn button(
+    button: Button,
+    theme: &Theme,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let colors = theme.colors.button;
     let metrics = button_metrics(button.size);
     let base = div()
-        .id(button.id)
+        .id(button.id.clone())
         .flex()
         .flex_none()
         .items_center()
@@ -124,13 +130,24 @@ pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
         .whitespace_nowrap();
 
     let element = if button.disabled {
-        base.bg(colors.fill_disabled).text_color(colors.text_disabled)
+        base.bg(colors.fill_disabled)
+            .text_color(colors.text_disabled)
     } else {
+        // GPUI's `.active()` keeps its style until the mouse button is
+        // released, even after the pointer leaves. AppKit removes the
+        // highlight while the pointer is outside, so remember that the button
+        // is pressed and show the pressed fill as a hover style meanwhile.
+        let pressed = window.use_keyed_state(button.id.clone(), cx, |_, _| false);
         let fill_pressed = colors.fill_pressed;
         let element = base
             .bg(colors.fill)
             .text_color(colors.text)
-            .active(move |style| style.bg(fill_pressed));
+            .when(*pressed.read(cx), |element| {
+                element.hover(move |style| style.bg(fill_pressed))
+            })
+            .on_mouse_down(MouseButton::Left, set_pressed(&pressed, true))
+            .on_mouse_up(MouseButton::Left, set_pressed(&pressed, false))
+            .on_mouse_up_out(MouseButton::Left, set_pressed(&pressed, false));
         match button.on_click {
             Some(handler) => element.on_click(move |event, window, cx| handler(event, window, cx)),
             None => element,
@@ -138,6 +155,22 @@ pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
     };
 
     element.child(button.label).into_any_element()
+}
+
+/// A mouse handler that records whether a button is pressed.
+fn set_pressed<E>(
+    pressed: &Entity<bool>,
+    value: bool,
+) -> impl Fn(&E, &mut Window, &mut App) + 'static {
+    let pressed = pressed.clone();
+    move |_, _, cx| {
+        pressed.update(cx, |pressed, cx| {
+            if *pressed != value {
+                *pressed = value;
+                cx.notify();
+            }
+        })
+    }
 }
 
 /// A bottom bar like the ones AppKit draws with
@@ -166,6 +199,5 @@ pub(crate) fn bottom_bar(bar: BottomBar, theme: &Theme) -> AnyElement {
         None => element.min_h(px(BOTTOM_BAR_HEIGHT)),
     };
 
-    bar_regions(element, bar.start, bar.center, bar.end, gap)
-        .into_any_element()
+    bar_regions(element, bar.start, bar.center, bar.end, gap).into_any_element()
 }
