@@ -1,0 +1,13 @@
+[vars]
+rust_version = "latest"
+
+[tools]
+rust = "{{vars.rust_version}}"
+
+[tasks."gpui-widgets:gallery:view"]
+tools.rust = "{{vars.rust_version}}"
+run = "cargo run --bin gallery"
+
+[tasks."gpui-widgets:gallery:view-optimized"]
+tools.rust = "{{vars.rust_version}}"
+run = "cargo run --release --bin gallery"
