@@ -1,6 +1,80 @@
 # gpui-widgets: vision
 
-## Purpose
+## Goal
+
+Write your desktop UI once, in Rust, and have it look and behave natively
+on macOS, Windows and each major Linux desktop. Then go further on any
+platform you care about, without leaving the library.
+
+## Why this library exists
+
+Cross-platform desktop toolkits have long made developers choose between
+two bad options.
+
+- **Swing** draws its own widgets. One code path, but the app looks like a
+  Java app everywhere, and native on none of them.
+- **SWT/JFace** wraps the real native controls: Win32 on Windows, Cocoa on
+  macOS, GTK on Linux. In practice:
+  - **The same code behaves differently per platform.** Events such as a
+    click arrive differently at different times, and large SWT apps carry
+    platform-specific hacks to make, say, the macOS version behave like
+    everyone else's, even though the API was supposed to handle it.
+  - **Apps still look alike everywhere.** Each platform has its own
+    conventions, which a shared wrapper can't follow, so SWT apps look
+    similar to each other on every platform despite using native controls.
+  - **The API is the intersection of every platform.** A control or option
+    only Windows has can't be used, because SWT has no way to reach
+    anything that isn't common to all three.
+  - **No GPU rendering**, and no way to see the GTK version of an app
+    without a Linux machine.
+
+The result is the advice Andrey Breslav, Kotlin's original designer, gave
+in a talk (paraphrased): *write the business logic once, and the UI three
+times, once per operating system.* (He said it in one of these talks:
+[1](https://www.youtube.com/watch?v=QOIn8Uh3lkE),
+[2](https://www.youtube.com/watch?v=XFmZq8RxAiw).) That is a hard sell. And
+on Linux it is worse than three times: Linux is not one platform. A
+libadwaita app looks alien on KDE Plasma or COSMIC, and the other way
+round.
+
+`gpui-widgets` takes a third way:
+
+- **Write the UI once** with each widget's **shared API**. It works in
+  every look and follows each platform's best practices for you, as well as
+  it can. That is enough to prototype and ship a general UI that looks at
+  home on every platform.
+- **Then go further where you care.** Each look adds **look options**
+  (settings only its platform has) and **look widgets** (controls only its
+  platform has). The app reaches them through Rust's conditional
+  compilation, or dynamic dispatch when the choice is made at runtime. The
+  intersection of all platforms is where the shared API stops, not where
+  the library stops.
+- **Draw everything with GPUI**, which renders on the GPU. The widgets
+  behave the same in every look, any look can be previewed on any machine
+  in a debug build (Adwaita on a Mac, for example), and apps are fast. See
+  [ADR 0001](adr/0001-draw-instead-of-wrapping-native-controls.md).
+
+## Principles
+
+- **Native beats looking the same everywhere.** The same app should look
+  different on macOS, GNOME and KDE, because each platform's users expect
+  their own conventions.
+- **The shared API always works.** Every widget in the shared API draws in
+  every look. When a platform has no such widget, the look draws the
+  closest native equivalent (GNOME discourages status bars, so `BottomBar`
+  draws a libadwaita action bar). Nothing in the shared API fails to compile
+  or refuses to draw in some look.
+- **Never the lowest common denominator.** What only one platform has
+  becomes a look option or a look widget, never a reason to leave it out
+  (see "Shared API and look options" below).
+- **Fast and light.** Apps built with the library should be much faster and
+  use much less memory than WebView-based apps (Electron, Tauri, Dioxus),
+  and than JVM toolkits like SWT even once HotSpot has compiled
+  everything. Squeezing out every CPU cycle is not the goal, but a widget
+  never does blocking work or system calls while rendering, and never
+  causes a redraw without a reason.
+
+## What it is
 
 `gpui-widgets` is a library of widgets for [GPUI](https://www.gpui.rs) apps
 that look and feel like the native controls of the desktop they run on:
@@ -89,6 +163,11 @@ How a look option is offered depends on the case:
 
 - **Dynamic dispatch**, where the choice can only be made at runtime, for
   example between Linux looks that are all compiled into the same build.
+
+A look can also have **look widgets**: controls that exist only on its
+platform, such as a libadwaita banner. They live in the same public module
+(`gpui_widgets::adwaita::…`), exist only when the look is compiled in, and
+are used behind the same `cfg` as look options. None exists yet.
 
 Look options never change the shared API: adding one touches only the
 look's module and the widget's stored settings. Each widget's design doc

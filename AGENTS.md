@@ -1,8 +1,52 @@
 # Working on gpui-widgets
 
-Read [docs/vision.md](docs/vision.md) for how the library works, and
-[CONTEXT.md](CONTEXT.md) for the words we use. Use those words in code and
-docs.
+**Goal:** write your desktop UI once, in Rust, and have it look and behave
+natively on macOS, Windows and each major Linux desktop. Then go further on
+any platform you care about, without leaving the library.
+
+Read [docs/vision.md](docs/vision.md) for why the library exists and how it
+works, and [CONTEXT.md](CONTEXT.md) for the words we use. Use those words in
+code and docs. Make every decision in the light of the goal and the rules
+below; when they conflict with a request, say so.
+
+## Native beats looking the same everywhere
+
+Copy each platform's own conventions, even when that makes the looks differ
+from each other. Never make one look resemble another for consistency.
+
+## The shared API always works
+
+Everything in a widget's shared API must draw in every look. When a
+platform has no such widget, draw its closest native equivalent. Never make
+the shared API fail to compile, panic or refuse to draw in some look.
+
+## Never the lowest common denominator
+
+Every widget has one shared API, and each look may add **look options**
+for what only its platform offers (see "Shared API and look options" in
+`docs/vision.md`). When you design a widget, list what each platform can
+do beyond the shared API and offer it as a look option, in the look's
+public module (`gpui_widgets::<look>`), rather than leaving it out because
+another platform lacks it. Other looks ignore a look option silently.
+Record the platform's extras, and which became look options, in the
+widget's design doc.
+
+Controls that exist on only one platform become **look widgets** in the
+same module, compiled only with that look.
+
+## Fast and light
+
+Apps built with the library should be much faster and lighter than
+WebView-based apps (Electron, Tauri, Dioxus) and JVM toolkits like SWT. Don't
+chase every CPU cycle, but:
+
+- never do blocking work or system calls while rendering;
+- never cause a redraw without a reason.
+
+## Draw, don't wrap
+
+Every control is drawn with GPUI. Never embed or wrap real native controls
+(see [ADR 0001](docs/adr/0001-draw-instead-of-wrapping-native-controls.md)).
 
 ## Every new feature gets two docs
 
@@ -19,14 +63,3 @@ in the same change:
 
 Then add the feature to the table in `docs/vision.md` under "Widgets".
 When a feature changes, update both docs in the same change.
-
-## Never the lowest common denominator
-
-Every widget has one shared API, and each look may add **look options**
-for what only its platform offers (see "Shared API and look options" in
-`docs/vision.md`). When you design a widget, list what each platform can
-do beyond the shared API and offer it as a look option, in the look's
-public module (`gpui_widgets::<look>`), rather than leaving it out because
-another platform lacks it. Other looks ignore a look option silently.
-Record the platform's extras, and which became look options, in the
-widget's design doc.

@@ -12,10 +12,20 @@ The visual style of one platform's design system (macOS 26, Windows 11,
 libadwaita, Breeze, COSMIC, elementary OS) that every widget is drawn in.
 _Avoid_: Theme, skin, style
 
+**Shared API**:
+The part of a widget's interface that works in every look, so a UI written
+with it once runs natively everywhere.
+_Avoid_: Common API, generic API, core API
+
 **Look option**:
 A setting that only one look reads, for apps that want more of that
 platform than the shared API offers; other looks ignore it.
 _Avoid_: Platform-specific API, extension, override
+
+**Look widget**:
+A widget that only one look has, for a control that exists only on that
+platform; it can be used only where that look is compiled in.
+_Avoid_: Platform widget, native widget, extra widget
 
 **Appearance**:
 Light or dark, following the operating system setting, within a look.
