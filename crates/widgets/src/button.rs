@@ -23,6 +23,8 @@ pub struct Button {
     pub(crate) id: ElementId,
     pub(crate) label: SharedString,
     pub(crate) disabled: bool,
+    // Looks with a single button size (Adwaita) don't read it.
+    #[cfg_attr(not(look_macos), allow(dead_code))]
     pub(crate) size: ControlSize,
     pub(crate) on_click: Option<ClickHandler>,
 }
@@ -73,6 +75,8 @@ impl RenderOnce for Button {
         match theme.look {
             #[cfg(look_macos)]
             Look::MacOs => looks::macos::button(self, &theme),
+            #[cfg(look_adwaita)]
+            Look::Adwaita => looks::adwaita::button(self, &theme),
         }
     }
 }

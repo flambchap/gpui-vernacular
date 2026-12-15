@@ -18,7 +18,7 @@ div().child(
 |----------------------|--------------|
 | `.on_click(handler)` | Runs `handler` when the button is clicked. |
 | `.disabled(true)`    | Dims the button and ignores clicks. |
-| `.size(ControlSize::Small)` | Draws a smaller button, for compact places such as a [bottom bar](bottom-bar.md). The default is `ControlSize::Regular`. |
+| `.size(ControlSize::Small)` | Draws a smaller button, for compact places such as a [bottom bar](bottom-bar.md). The default is `ControlSize::Regular`. GNOME has a single button size, so in the Adwaita look both sizes are the same. |
 | `.id(id)`            | Sets the element id. |
 
 ## Ids
@@ -29,7 +29,14 @@ A button's id defaults to its label. Set `.id(…)` yourself when:
 - the label changes between renders (for example "Hide" / "Show"), so GPUI
   keeps treating it as the same button.
 
+## How it looks
+
+| Look | Notes |
+|------|-------|
+| macOS | No hover effect, as in AppKit. |
+| Adwaita | Bold label, darker on hover. One size for every `ControlSize`. |
+
 ## Not yet available
 
 The default (accent-colored) style, keyboard focus, activation with
-Space/Enter, and looks other than macOS.
+Space/Enter, and looks other than macOS and Adwaita.

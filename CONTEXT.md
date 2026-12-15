@@ -12,6 +12,11 @@ The visual style of one platform's design system (macOS 26, Windows 11,
 libadwaita, Breeze, COSMIC, elementary OS) that every widget is drawn in.
 _Avoid_: Theme, skin, style
 
+**Look option**:
+A setting that only one look reads, for apps that want more of that
+platform than the shared API offers; other looks ignore it.
+_Avoid_: Platform-specific API, extension, override
+
 **Appearance**:
 Light or dark, following the operating system setting, within a look.
 _Avoid_: Mode, color scheme

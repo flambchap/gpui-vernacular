@@ -5,7 +5,8 @@ holds labels and buttons: Finder's item count, Xcode's debug bar,
 Transmission's add/remove buttons.
 
 `BottomBar` draws one in the active look. On macOS it looks like the bar
-AppKit draws under a window's content.
+AppKit draws under a window's content. On GNOME it looks like a libadwaita
+action bar at the bottom of a toolbar view.
 
 ## Adding a bar to a window
 
@@ -54,11 +55,14 @@ Any GPUI element can be an item. Leave a region empty if you don't need it.
 
 Pass a string to show text: `.end("Line 4, Column 10")`. It is drawn in the
 look's font, size and color for bar text (on macOS: 11 pt, secondary label
-color). The text stays until your view renders the bar with different text.
+color; on GNOME: 11 pt, dimmed). The text stays until your view renders the
+bar with different text. On GNOME you can make it smaller, see
+[Adwaita look options](#adwaita-look-options).
 
 ## Buttons
 
-Use `Button` with `ControlSize::Small`, which is the size native bars use:
+Use `Button` with `ControlSize::Small`, which is the size native bars use
+on macOS. GNOME has one button size, so there it changes nothing:
 
 ```rust
 BottomBar::new().start(
@@ -100,8 +104,8 @@ The gallery app (`crates/gallery`) does exactly this.
 
 ## Height
 
-By default the bar is the look's native height (28 pt on macOS) and grows if
-an item is taller. To set an exact height, pass any GPUI length:
+By default the bar is the look's native height (28 pt on macOS, 47 px on
+GNOME) and grows if an item is taller. To set an exact height, pass any GPUI length:
 
 ```rust
 BottomBar::new().height(px(40.))       // fixed
@@ -111,9 +115,44 @@ BottomBar::new().height(relative(0.05)) // 5 % of the parent's height
 With an exact height the bar no longer grows; items taller than it are
 clipped.
 
+## Adwaita look options
+
+The Adwaita look can draw the bar's text as a caption: smaller (82 %) and
+still dimmed, like libadwaita's `.caption.dim-label`. It applies to all the
+plain text in the bar. This is a *look option*: it exists only in builds
+that include the Adwaita look, and other looks ignore it.
+
+Write the bar once, and pass it through a function that has one version per
+platform:
+
+```rust
+fn render_bar(&self) -> BottomBar {
+    status_bar(BottomBar::new().end("3 items"))
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn status_bar(bar: BottomBar) -> BottomBar {
+    use gpui_widgets::adwaita::{BarText, BottomBarExt};
+    bar.adwaita_text(BarText::Caption)
+}
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+fn status_bar(bar: BottomBar) -> BottomBar {
+    bar
+}
+```
+
+On Linux, if the user picks another look (for example
+`GPUI_WIDGETS_LOOK=breeze`, once it exists), the option is ignored, so you
+don't need to check the look yourself.
+
+| Option | Values | Default |
+|--------|--------|---------|
+| `.adwaita_text(…)` | `BarText::Regular` (`.dim-label`), `BarText::Caption` (`.caption.dim-label`) | `Regular` |
+
 ## Not yet available
 
 - Icon buttons.
 - Temporary messages that disappear by themselves. Use your own timer and
   change the text in your view for now.
-- Looks other than macOS.
+- Looks other than macOS and Adwaita.

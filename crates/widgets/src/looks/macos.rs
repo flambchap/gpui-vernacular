@@ -6,12 +6,13 @@
 //! `.push`, control sizes `.regular` and `.small`) and `NSColor` in the Aqua
 //! and Dark Aqua appearances. See `docs/design/` for each widget.
 
-use gpui::{AnyElement, Div, Hsla, Pixels, div, hsla, prelude::*, px, rgb};
+use gpui::{AnyElement, Hsla, div, hsla, prelude::*, px, rgb};
 
 use crate::bottom_bar::BottomBar;
 use crate::button::Button;
 use crate::control_size::ControlSize;
 use crate::look::Look;
+use crate::looks::bar_regions;
 use crate::theme::{Appearance, BottomBarColors, ButtonColors, Colors, Theme};
 
 /// AppKit's system font; GPUI maps it to SF Pro on macOS and to the host's UI
@@ -82,6 +83,8 @@ pub(crate) fn theme(appearance: Appearance) -> Theme {
             text_disabled,
             button: ButtonColors {
                 fill: ink(0.078),
+                // AppKit buttons have no hover effect.
+                fill_hover: ink(0.078),
                 fill_pressed: ink(0.169),
                 fill_disabled: ink(0.039),
                 text,
@@ -143,21 +146,6 @@ pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
 pub(crate) fn bottom_bar(bar: BottomBar, theme: &Theme) -> AnyElement {
     let colors = theme.colors.bottom_bar;
     let gap = px(BOTTOM_BAR_GAP);
-    // The start and end regions share the space left by the center one
-    // equally, so the center stays centered whatever their contents.
-    let side = |items: Vec<AnyElement>| -> Div {
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(gap)
-            .flex_1()
-            .flex_basis(Pixels::ZERO)
-            .min_w_0()
-            .overflow_hidden()
-            .children(items)
-    };
-
     let element = div()
         .flex()
         .flex_row()
@@ -178,17 +166,6 @@ pub(crate) fn bottom_bar(bar: BottomBar, theme: &Theme) -> AnyElement {
         None => element.min_h(px(BOTTOM_BAR_HEIGHT)),
     };
 
-    element
-        .child(side(bar.start).justify_start())
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_none()
-                .items_center()
-                .gap(gap)
-                .children(bar.center),
-        )
-        .child(side(bar.end).justify_end())
+    bar_regions(element, bar.start, bar.center, bar.end, gap)
         .into_any_element()
 }

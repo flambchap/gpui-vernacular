@@ -48,6 +48,8 @@ pub struct Colors {
 #[derive(Clone, Copy, Debug)]
 pub struct ButtonColors {
     pub fill: Hsla,
+    /// Under the pointer. Looks without a hover effect (macOS) use `fill`.
+    pub fill_hover: Hsla,
     pub fill_pressed: Hsla,
     pub fill_disabled: Hsla,
     pub text: Hsla,
@@ -73,6 +75,8 @@ impl Theme {
         match look {
             #[cfg(look_macos)]
             Look::MacOs => looks::macos::theme(appearance),
+            #[cfg(look_adwaita)]
+            Look::Adwaita => looks::adwaita::theme(appearance),
         }
     }
 

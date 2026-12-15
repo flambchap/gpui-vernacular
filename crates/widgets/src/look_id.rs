@@ -52,6 +52,6 @@ impl LookId {
     /// under `src/looks/` lands. Used by `build.rs` and tests.
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) const fn is_implemented(self) -> bool {
-        matches!(self, LookId::MacOs)
+        matches!(self, LookId::MacOs | LookId::Adwaita)
     }
 }

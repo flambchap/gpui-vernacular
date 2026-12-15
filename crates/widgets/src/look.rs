@@ -19,6 +19,9 @@ pub enum Look {
     /// macOS 26 (Tahoe).
     #[cfg(look_macos)]
     MacOs,
+    /// GNOME's libadwaita.
+    #[cfg(look_adwaita)]
+    Adwaita,
 }
 
 impl Look {
@@ -26,6 +29,8 @@ impl Look {
     pub const ALL: &[Look] = &[
         #[cfg(look_macos)]
         Look::MacOs,
+        #[cfg(look_adwaita)]
+        Look::Adwaita,
     ];
 
     /// The look's short name, as used by `GPUI_WIDGETS_LOOK`.
@@ -42,6 +47,8 @@ impl Look {
         match self {
             #[cfg(look_macos)]
             Look::MacOs => LookId::MacOs,
+            #[cfg(look_adwaita)]
+            Look::Adwaita => LookId::Adwaita,
         }
     }
 
@@ -217,6 +224,8 @@ mod tests {
         assert_eq!(env_look(Some("elementary")), None);
         #[cfg(look_macos)]
         assert_eq!(env_look(Some(" MacOS ")), Some(Look::MacOs));
+        #[cfg(look_adwaita)]
+        assert_eq!(env_look(Some("Adwaita")), Some(Look::Adwaita));
     }
 
     #[test]

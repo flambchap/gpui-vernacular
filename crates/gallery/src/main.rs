@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
 
 //! Opens one maximized window that follows the system theme, with a button in
-//! the middle and a bottom bar whose small button hides and shows it.
+//! the middle and a bottom bar whose small button hides and shows it. On
+//! Linux the bar uses the Adwaita look option for caption text.
 
 use gpui::{
     App, Application, Bounds, Context, KeyBinding, Menu, MenuItem, Subscription, TitlebarOptions,
@@ -51,12 +52,25 @@ impl Render for Gallery {
                     .justify_center()
                     .when(visible, |content| content.child(Button::new("Advanced…"))),
             )
-            .child(
+            .child(platform_bar(
                 BottomBar::new()
                     .start(toggle)
                     .end(if visible { "Button shown" } else { "Button hidden" }),
-            )
+            ))
     }
+}
+
+/// Look options for the platforms that have them. On Linux the Adwaita look
+/// draws the bar's text as a caption; other looks ignore the option.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn platform_bar(bar: BottomBar) -> BottomBar {
+    use gpui_widgets::adwaita::{BarText, BottomBarExt};
+    bar.adwaita_text(BarText::Caption)
+}
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+fn platform_bar(bar: BottomBar) -> BottomBar {
+    bar
 }
 
 fn main() {
@@ -64,7 +78,10 @@ fn main() {
         gpui_widgets::init(cx);
 
         cx.on_action(|_: &Quit, cx| cx.quit());
-        cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+        cx.bind_keys([
+            KeyBinding::new("cmd-q", Quit, None),
+            KeyBinding::new("ctrl-q", Quit, None),
+        ]);
         cx.set_menus(vec![Menu {
             name: "gpui-widgets gallery".into(),
             items: vec![MenuItem::action("Quit", Quit)],

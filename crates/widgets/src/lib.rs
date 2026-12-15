@@ -10,7 +10,7 @@
 //! div().child(gpui_widgets::Button::new("Advanced…"))
 //! ```
 
-#[cfg(not(any(look_macos)))]
+#[cfg(not(any(look_macos, look_adwaita)))]
 compile_error!(
     "gpui-widgets has no look for this target platform yet. \
      Build in debug or enable the `all-looks` feature to use another platform's look."
@@ -23,6 +23,9 @@ mod look;
 mod look_id;
 mod looks;
 mod theme;
+
+#[cfg(look_adwaita)]
+pub mod adwaita;
 
 pub use bottom_bar::BottomBar;
 pub use button::Button;

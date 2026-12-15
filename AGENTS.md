@@ -19,3 +19,14 @@ in the same change:
 
 Then add the feature to the table in `docs/vision.md` under "Widgets".
 When a feature changes, update both docs in the same change.
+
+## Never the lowest common denominator
+
+Every widget has one shared API, and each look may add **look options**
+for what only its platform offers (see "Shared API and look options" in
+`docs/vision.md`). When you design a widget, list what each platform can
+do beyond the shared API and offer it as a look option, in the look's
+public module (`gpui_widgets::<look>`), rather than leaving it out because
+another platform lacks it. Other looks ignore a look option silently.
+Record the platform's extras, and which became look options, in the
+widget's design doc.

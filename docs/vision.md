@@ -34,7 +34,7 @@ button.
 |-------------|-----------------------|---------|
 | `MacOs`     | macOS 26              | Started |
 | `Windows11` | Windows 11            | Planned |
-| `Adwaita`   | GNOME (libadwaita)    | Planned |
+| `Adwaita`   | GNOME (libadwaita)    | Started |
 | `Breeze`    | KDE Plasma 6 (Qt 6)   | Planned |
 | `Cosmic`    | COSMIC (libcosmic)    | Planned |
 | `Elementary`| elementary OS (Pantheon, Granite) | Planned |
@@ -45,6 +45,59 @@ library does not copy those themes; such desktops get the closest look
 instead (see detection below). Theme families like Yaru on Ubuntu are
 covered by accent colors rather than looks of their own: on current Ubuntu,
 GNOME apps are libadwaita with an orange accent.
+
+## Shared API and look options
+
+The library never limits an app to what every platform has in common.
+Each widget has one **shared API** that works in every look, and each look
+may add **look options** (see [`CONTEXT.md`](../CONTEXT.md)) for what only
+its platform offers. Other looks ignore a look option silently, so using
+one is never a mistake.
+
+This serves two kinds of apps:
+
+- **Single-platform apps.** An app made only for Windows 11, say, still
+  uses this cross-platform library, and gets the full power of its
+  platform: every Windows 11-only option, not just what macOS and GNOME
+  also have. It chose the platform, so it should be able to use it.
+- **Cross-platform apps** that want to improve chosen parts of their UI on
+  some platforms. The app writes its UI once with the shared API, then
+  adds look options in the places it cares about, per platform and per
+  look.
+
+How a look option is offered depends on the case:
+
+- **Extra compilation**, the usual way. Each look has a public module,
+  such as `gpui_widgets::adwaita`, that exists only when the look is
+  compiled in (see below). It holds extension traits that add the look's
+  options to shared widgets, such as `BottomBarExt::adwaita_text`. The app
+  puts the code that uses it behind the matching `cfg`, typically one
+  function per platform:
+
+  ```rust
+  #[cfg(all(unix, not(target_os = "macos")))]
+  fn status_bar(bar: BottomBar) -> BottomBar {
+      use gpui_widgets::adwaita::{BarText, BottomBarExt};
+      bar.adwaita_text(BarText::Caption)
+  }
+
+  #[cfg(not(all(unix, not(target_os = "macos"))))]
+  fn status_bar(bar: BottomBar) -> BottomBar {
+      bar
+  }
+  ```
+
+- **Dynamic dispatch**, where the choice can only be made at runtime, for
+  example between Linux looks that are all compiled into the same build.
+
+Look options never change the shared API: adding one touches only the
+look's module and the widget's stored settings. Each widget's design doc
+lists what its platforms offer beyond the shared API, and which of those
+are look options.
+
+| Look      | Module               | Options |
+|-----------|----------------------|---------|
+| `Adwaita` | `gpui_widgets::adwaita` | `BottomBarExt::adwaita_text` |
 
 ## Which looks are compiled in
 
@@ -169,4 +222,5 @@ The project's vocabulary (look, appearance, bottom bar, …) is defined in
 `crates/gallery` is a demo app. It opens one maximized window whose
 background follows the system theme, and shows the widgets in the current
 look: a button in the middle, and a bottom bar whose small button hides and
-shows it. It will grow to show every widget in every compiled-in look.
+shows it. On Linux the bar uses the Adwaita caption look option. It will
+grow to show every widget in every compiled-in look.

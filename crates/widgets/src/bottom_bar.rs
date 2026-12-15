@@ -36,6 +36,9 @@ pub struct BottomBar {
     pub(crate) center: Vec<AnyElement>,
     pub(crate) end: Vec<AnyElement>,
     pub(crate) height: Option<Length>,
+    /// Look option, see [`crate::adwaita::BottomBarExt`].
+    #[cfg(look_adwaita)]
+    pub(crate) adwaita_text: crate::adwaita::BarText,
 }
 
 impl BottomBar {
@@ -82,6 +85,8 @@ impl RenderOnce for BottomBar {
         match theme.look {
             #[cfg(look_macos)]
             Look::MacOs => looks::macos::bottom_bar(self, &theme),
+            #[cfg(look_adwaita)]
+            Look::Adwaita => looks::adwaita::bottom_bar(self, &theme),
         }
     }
 }
