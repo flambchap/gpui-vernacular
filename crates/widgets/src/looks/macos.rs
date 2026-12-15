@@ -3,14 +3,16 @@
 //! macOS 26 (Tahoe).
 //!
 //! Values were measured from real AppKit controls (`NSButton`, bezel style
-//! `.push`, control size `.regular`) and `NSColor` in the Aqua and Dark Aqua
-//! appearances.
+//! `.push`, control sizes `.regular` and `.small`) and `NSColor` in the Aqua
+//! and Dark Aqua appearances. See `docs/design/` for each widget.
 
-use gpui::{AnyElement, Hsla, div, hsla, prelude::*, px, rgb};
+use gpui::{AnyElement, Div, Hsla, Pixels, div, hsla, prelude::*, px, rgb};
 
+use crate::bottom_bar::BottomBar;
 use crate::button::Button;
+use crate::control_size::ControlSize;
 use crate::look::Look;
-use crate::theme::{Appearance, ButtonColors, Colors, Theme};
+use crate::theme::{Appearance, BottomBarColors, ButtonColors, Colors, Theme};
 
 /// AppKit's system font; GPUI maps it to SF Pro on macOS and to the host's UI
 /// font elsewhere.
@@ -18,9 +20,39 @@ const FONT_FAMILY: &str = ".SystemUIFont";
 /// Regular control text size.
 const FONT_SIZE: f32 = 13.;
 
-const BUTTON_HEIGHT: f32 = 24.;
-const BUTTON_CORNER_RADIUS: f32 = 6.;
-const BUTTON_PADDING_X: f32 = 13.;
+/// `NSFont.systemFontSize(for: .small)`.
+const SMALL_FONT_SIZE: f32 = 11.;
+
+/// A push button's measurements at one control size.
+struct ButtonMetrics {
+    height: f32,
+    corner_radius: f32,
+    padding_x: f32,
+    font_size: f32,
+}
+
+fn button_metrics(size: ControlSize) -> ButtonMetrics {
+    match size {
+        ControlSize::Regular => ButtonMetrics {
+            height: 24.,
+            corner_radius: 6.,
+            padding_x: 13.,
+            font_size: FONT_SIZE,
+        },
+        ControlSize::Small => ButtonMetrics {
+            height: 20.,
+            corner_radius: 5.,
+            padding_x: 10.,
+            font_size: SMALL_FONT_SIZE,
+        },
+    }
+}
+
+/// Native bottom bar height: a small button with 4 pt above and below.
+const BOTTOM_BAR_HEIGHT: f32 = 28.;
+const BOTTOM_BAR_PADDING_X: f32 = 8.;
+/// Space between items, and between regions.
+const BOTTOM_BAR_GAP: f32 = 8.;
 
 fn black(alpha: f32) -> Hsla {
     hsla(0., 0., 0., alpha)
@@ -55,26 +87,37 @@ pub(crate) fn theme(appearance: Appearance) -> Theme {
                 text,
                 text_disabled,
             },
+            bottom_bar: BottomBarColors {
+                background: window_background,
+                // NSColor.separatorColor.
+                separator: ink(0.098),
+                // NSColor.secondaryLabelColor.
+                text: match appearance {
+                    Appearance::Light => ink(0.498),
+                    Appearance::Dark => ink(0.549),
+                },
+            },
         },
         font_family: FONT_FAMILY.into(),
         font_size: px(FONT_SIZE),
     }
 }
 
-/// A regular-size push button. Like AppKit, it has no hover effect.
+/// A push button. Like AppKit, it has no hover effect.
 pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
     let colors = theme.colors.button;
+    let metrics = button_metrics(button.size);
     let base = div()
         .id(button.id)
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
-        .h(px(BUTTON_HEIGHT))
-        .px(px(BUTTON_PADDING_X))
-        .rounded(px(BUTTON_CORNER_RADIUS))
+        .h(px(metrics.height))
+        .px(px(metrics.padding_x))
+        .rounded(px(metrics.corner_radius))
         .font_family(theme.font_family.clone())
-        .text_size(theme.font_size)
+        .text_size(px(metrics.font_size))
         .whitespace_nowrap();
 
     let element = if button.disabled {
@@ -92,4 +135,60 @@ pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
     };
 
     element.child(button.label).into_any_element()
+}
+
+/// A bottom bar like the ones AppKit draws with
+/// `NSWindow.setContentBorderThickness(_:for: .minY)`: the window background,
+/// a hairline above, small secondary-colored text.
+pub(crate) fn bottom_bar(bar: BottomBar, theme: &Theme) -> AnyElement {
+    let colors = theme.colors.bottom_bar;
+    let gap = px(BOTTOM_BAR_GAP);
+    // The start and end regions share the space left by the center one
+    // equally, so the center stays centered whatever their contents.
+    let side = |items: Vec<AnyElement>| -> Div {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(gap)
+            .flex_1()
+            .flex_basis(Pixels::ZERO)
+            .min_w_0()
+            .overflow_hidden()
+            .children(items)
+    };
+
+    let element = div()
+        .flex()
+        .flex_row()
+        .flex_none()
+        .items_center()
+        .w_full()
+        .px(px(BOTTOM_BAR_PADDING_X))
+        .gap(gap)
+        .bg(colors.background)
+        .border_t_1()
+        .border_color(colors.separator)
+        .font_family(theme.font_family.clone())
+        .text_size(px(SMALL_FONT_SIZE))
+        .text_color(colors.text)
+        .whitespace_nowrap();
+    let element = match bar.height {
+        Some(height) => element.h(height).overflow_hidden(),
+        None => element.min_h(px(BOTTOM_BAR_HEIGHT)),
+    };
+
+    element
+        .child(side(bar.start).justify_start())
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_none()
+                .items_center()
+                .gap(gap)
+                .children(bar.center),
+        )
+        .child(side(bar.end).justify_end())
+        .into_any_element()
 }

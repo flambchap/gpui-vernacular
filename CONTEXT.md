@@ -1,0 +1,33 @@
+# gpui-widgets
+
+A library of GPUI widgets that look and feel like the native controls of the
+desktop they run on.
+
+## Language
+
+### Looks
+
+**Look**:
+The visual style of one platform's design system (macOS 26, Windows 11,
+libadwaita, Breeze, COSMIC, elementary OS) that every widget is drawn in.
+_Avoid_: Theme, skin, style
+
+**Appearance**:
+Light or dark, following the operating system setting, within a look.
+_Avoid_: Mode, color scheme
+
+### Widgets
+
+**Control size**:
+A named size of a control, such as regular or small, that each look maps to
+its own dimensions.
+_Avoid_: Scale, variant
+
+**Bottom bar**:
+A thin strip along the bottom edge of a window that holds labels and buttons.
+_Avoid_: Status bar, action bar, footer
+
+**Region**:
+One of a bottom bar's three areas: start, center or end. The center region
+stays centered in the bar whatever the widths of the other two.
+_Avoid_: Section, slot, side

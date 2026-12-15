@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui::{App, ClickEvent, ElementId, IntoElement, RenderOnce, SharedString, Window};
 
+use crate::control_size::ControlSize;
 use crate::look::Look;
 use crate::looks;
 use crate::theme::Theme;
@@ -11,6 +12,8 @@ use crate::theme::Theme;
 pub(crate) type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 /// A push button with a text label, drawn in the active look.
+///
+/// See `docs/guide/button.md`.
 ///
 /// ```ignore
 /// Button::new("Advanced…").on_click(|_, _, _| println!("clicked"))
@@ -20,6 +23,7 @@ pub struct Button {
     pub(crate) id: ElementId,
     pub(crate) label: SharedString,
     pub(crate) disabled: bool,
+    pub(crate) size: ControlSize,
     pub(crate) on_click: Option<ClickHandler>,
 }
 
@@ -32,6 +36,7 @@ impl Button {
             id: ElementId::Name(label.clone()),
             label,
             disabled: false,
+            size: ControlSize::Regular,
             on_click: None,
         }
     }
@@ -44,6 +49,12 @@ impl Button {
     /// A disabled button is dimmed and ignores clicks.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// How big the button is drawn. Defaults to [`ControlSize::Regular`].
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
         self
     }
 

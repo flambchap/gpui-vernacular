@@ -149,24 +149,24 @@ used.
 
 ## Widgets
 
-### Button
+Every widget has two documents, written when the widget is added:
 
-A push button with a text label and an optional click handler.
+- a **guide** in `docs/guide/` for apps using the library, with matching
+  rustdoc on the public types;
+- a **design doc** in `docs/design/` for the library's developers: the
+  decisions taken, what the platforms do, and each look's measurements.
 
-macOS 26 look, regular size:
+| Widget      | Guide | Design |
+|-------------|-------|--------|
+| `Button`    | [guide/button.md](guide/button.md) | [design/button.md](design/button.md) |
+| `BottomBar` | [guide/bottom-bar.md](guide/bottom-bar.md) | [design/bottom-bar.md](design/bottom-bar.md) |
 
-- 24 pt tall, about 6 pt corner radius, 13 pt horizontal padding.
-- Fill: black at 7.8 % opacity (light) or white at 7.8 % (dark).
-  Pressed: 16.9 %. Disabled: 3.9 %.
-- Label: `.SystemUIFont` 13 pt, `controlTextColor` (85 % opacity);
-  disabled 25 % opacity.
-- No hover effect.
-
-Planned for the button: the default (accent-colored) style, other control
-sizes, the keyboard focus ring, and activation with Space/Enter.
+The project's vocabulary (look, appearance, bottom bar, …) is defined in
+[`CONTEXT.md`](../CONTEXT.md).
 
 ## The gallery
 
 `crates/gallery` is a demo app. It opens one maximized window whose
 background follows the system theme, and shows the widgets in the current
-look. It will grow to show every widget in every compiled-in look.
+look: a button in the middle, and a bottom bar whose small button hides and
+shows it. It will grow to show every widget in every compiled-in look.

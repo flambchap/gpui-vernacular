@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
 
 //! GPUI widgets that look and feel like the native controls of the desktop
-//! they run on. See `docs/vision.md` for the design.
+//! they run on. See `docs/guide/` for how to use each widget and
+//! `docs/vision.md` for the design.
 //!
 //! ```ignore
 //! gpui_widgets::init(cx);
@@ -15,12 +16,16 @@ compile_error!(
      Build in debug or enable the `all-looks` feature to use another platform's look."
 );
 
+mod bottom_bar;
 mod button;
+mod control_size;
 mod look;
 mod look_id;
 mod looks;
 mod theme;
 
+pub use bottom_bar::BottomBar;
 pub use button::Button;
+pub use control_size::ControlSize;
 pub use look::{Look, init, look, set_look};
-pub use theme::{Appearance, ButtonColors, Colors, Theme};
+pub use theme::{Appearance, BottomBarColors, ButtonColors, Colors, Theme};

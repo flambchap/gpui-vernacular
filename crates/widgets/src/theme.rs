@@ -42,6 +42,7 @@ pub struct Colors {
     pub text: Hsla,
     pub text_disabled: Hsla,
     pub button: ButtonColors,
+    pub bottom_bar: BottomBarColors,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -51,6 +52,16 @@ pub struct ButtonColors {
     pub fill_disabled: Hsla,
     pub text: Hsla,
     pub text_disabled: Hsla,
+}
+
+/// Colors of a [`BottomBar`](crate::BottomBar).
+#[derive(Clone, Copy, Debug)]
+pub struct BottomBarColors {
+    pub background: Hsla,
+    /// The hairline between the window's content and the bar.
+    pub separator: Hsla,
+    /// Plain text placed in the bar.
+    pub text: Hsla,
 }
 
 impl Theme {
