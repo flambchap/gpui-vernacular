@@ -6,7 +6,9 @@ Transmission's add/remove buttons.
 
 `BottomBar` draws one in the active look. On macOS it looks like the bar
 AppKit draws under a window's content. On GNOME it looks like a libadwaita
-action bar at the bottom of a toolbar view.
+action bar at the bottom of a toolbar view. On KDE Plasma it looks like the
+status bar of a Qt app such as Dolphin, or, as a look option, like a
+Kirigami page footer.
 
 ## Adding a bar to a window
 
@@ -55,14 +57,15 @@ Any GPUI element can be an item. Leave a region empty if you don't need it.
 
 Pass a string to show text: `.end("Line 4, Column 10")`. It is drawn in the
 look's font, size and color for bar text (on macOS: 11 pt, secondary label
-color; on GNOME: the user's UI font, 11 pt by default, dimmed). The text stays until your view renders the
-bar with different text. On GNOME you can make it smaller, see
+color; on GNOME: the user's UI font, 11 pt by default, dimmed; on KDE: the
+user's UI font, 10 pt by default, in the normal text color). The text stays
+until your view renders the bar with different text. On GNOME you can make it smaller, see
 [Adwaita look options](#adwaita-look-options).
 
 ## Buttons
 
 Use `Button` with `ControlSize::Small`, which is the size native bars use
-on macOS. GNOME has one button size, so there it changes nothing:
+on macOS. GNOME and KDE have one button size, so there it changes nothing:
 
 ```rust
 BottomBar::new().start(
@@ -112,8 +115,8 @@ BottomBar::new().revealed(self.bar_shown).end("3 items")
 ```
 
 Each look hides it its own way. The Adwaita look slides it down and out
-like `GtkActionBar` (250 ms); the macOS look removes it at once, as AppKit
-apps do. Leaving the bar out of the tree also hides it, but without the
+like `GtkActionBar` (250 ms); the macOS and Breeze looks remove it at once,
+as AppKit and Qt apps do. Leaving the bar out of the tree also hides it, but without the
 animation.
 
 If one parent holds two bars, give each its own `.id(…)` so each keeps its
@@ -122,7 +125,8 @@ own animation.
 ## Height
 
 By default the bar is the look's native height (28 pt on macOS, 47 px on
-GNOME) and grows if an item is taller. To set an exact height, pass any GPUI length:
+GNOME; on KDE 23 px for a line of text, as a Qt status bar fits its contents,
+or 48 px for a Kirigami footer) and grows if an item is taller. To set an exact height, pass any GPUI length:
 
 ```rust
 BottomBar::new().height(px(40.))       // fixed
@@ -158,9 +162,25 @@ shadow. GPUI doesn't tell the bar whether the content is scrolled, so with
 `Flat` you pass that yourself: `true` while the content goes on below the
 bar (a list not scrolled to its end), `false` otherwise.
 
+## Breeze look options
+
+```rust
+use gpui_vernacular::breeze::{BarStyle, BottomBarExt};
+
+BottomBar::new().end("3 items").breeze_style(BarStyle::Footer)
+```
+
+| Option | Values | Default |
+|--------|--------|---------|
+| `.breeze_style(…)` | `BarStyle::StatusBar`: a Qt `QStatusBar`, as tall as its contents, with a separator above, as in Dolphin, Okular or Kate; `BarStyle::Footer`: the footer `ToolBar` of a Kirigami page, at least 48 px tall with 4 px padding, as in Kirigami apps | `StatusBar` |
+
+A Qt status bar has no center region; the Breeze look centers the center
+region's items in the bar, as the other looks do. It leaves no room for a
+size grip, which Breeze doesn't draw.
+
 ## Not yet available
 
-- Icon buttons.
-- Temporary messages that disappear by themselves. Use your own timer and
-  change the text in your view for now.
-- Looks other than macOS and Adwaita.
+- Icon buttons, and the flat tool buttons KDE status bars usually hold.
+- Temporary messages that disappear by themselves (`QStatusBar::showMessage`
+  in Qt). Use your own timer and change the text in your view for now.
+- The COSMIC and Windows 11 looks.

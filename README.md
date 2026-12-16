@@ -72,8 +72,8 @@ Early. Widgets: `Button`, `BottomBar`. Each has a guide in
 |--------------|---------------------|---------|
 | `MacOs`      | macOS 26            | Started |
 | `Adwaita`    | GNOME (libadwaita)  | Started |
+| `Breeze`     | KDE Plasma 6        | Started |
 | `Windows11`  | Windows 11          | Planned |
-| `Breeze`     | KDE Plasma 6        | Planned |
 | `Cosmic`     | COSMIC              | Planned |
 
 ## License

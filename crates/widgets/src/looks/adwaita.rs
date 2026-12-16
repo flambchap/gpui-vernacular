@@ -252,7 +252,9 @@ struct Paint {
     text_active: Hsla,
 }
 
-fn paint(style: ButtonStyle, theme: &Theme) -> Paint {
+/// `flat` is the shared [`Button::flat`]; it applies to the raised style
+/// only, as any other style is a more specific choice.
+fn paint(style: ButtonStyle, flat: bool, theme: &Theme) -> Paint {
     let colors = theme.colors;
     let ink = |color: Hsla, percent: f32| with_alpha(color, percent / 100.);
     // `button.opaque:active`: a dark overlay in both styles.
@@ -265,17 +267,18 @@ fn paint(style: ButtonStyle, theme: &Theme) -> Paint {
         text_active: text,
     };
     match style {
+        // `button.flat`.
+        ButtonStyle::Raised if flat => Paint {
+            fill: Hsla::transparent_black(),
+            hover: ink(colors.text, 7.),
+            pressed: ink(colors.text, 16.),
+            text: colors.button.text,
+            text_active: colors.button.text,
+        },
         ButtonStyle::Raised => Paint {
             fill: colors.button.fill,
             hover: colors.button.fill_hover,
             pressed: colors.button.fill_pressed,
-            text: colors.button.text,
-            text_active: colors.button.text,
-        },
-        ButtonStyle::Flat => Paint {
-            fill: Hsla::transparent_black(),
-            hover: ink(colors.text, 7.),
-            pressed: ink(colors.text, 16.),
             text: colors.button.text,
             text_active: colors.button.text,
         },
@@ -300,7 +303,7 @@ fn paint(style: ButtonStyle, theme: &Theme) -> Paint {
 /// A text button. libadwaita has one button size, so every
 /// [`ControlSize`](crate::ControlSize) draws the same.
 pub(crate) fn button(button: Button, theme: &Theme) -> AnyElement {
-    let paint = paint(button.adwaita.style, theme);
+    let paint = paint(button.adwaita.style, button.flat, theme);
     let base = div()
         .id(button.id)
         .flex()

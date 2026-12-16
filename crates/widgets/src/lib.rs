@@ -22,6 +22,8 @@ compile_error!(
 mod bottom_bar;
 mod button;
 mod control_size;
+#[cfg(look_breeze)]
+mod kde;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod linux;
 mod look;
@@ -30,6 +32,7 @@ mod looks;
 mod theme;
 
 pub mod adwaita;
+pub mod breeze;
 
 pub use bottom_bar::BottomBar;
 pub use button::Button;

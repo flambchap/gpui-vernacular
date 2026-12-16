@@ -15,7 +15,7 @@
 //! use gpui_vernacular::adwaita::{BarText, BottomBarExt, ButtonExt, ButtonStyle};
 //!
 //! BottomBar::new()
-//!     .start(Button::new("Add").adwaita_style(ButtonStyle::Flat))
+//!     .start(Button::new("Add").adwaita_style(ButtonStyle::Opaque))
 //!     .end("3 items")
 //!     .adwaita_text(BarText::Caption)
 //! ```
@@ -26,15 +26,16 @@ use crate::{BottomBar, Button};
 
 /// How a [`Button`] is filled in the Adwaita look: libadwaita's button style
 /// classes.
+///
+/// libadwaita's `.flat` is shared API: [`Button::flat`]. A style other than
+/// [`Raised`](ButtonStyle::Raised) wins over it, so an `Opaque` button stays
+/// opaque even when it is also flat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[non_exhaustive]
 pub enum ButtonStyle {
     /// The usual button: a translucent fill of the label color.
     #[default]
     Raised,
-    /// No fill until hovered (`.flat`). GNOME uses it for most buttons in
-    /// header bars and toolbars, and for buttons that sit in content.
-    Flat,
     /// A solid fill mixed from the window colors (`.opaque`), for buttons
     /// over content of any color.
     Opaque,

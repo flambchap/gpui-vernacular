@@ -5,10 +5,12 @@
 
 #[cfg(look_adwaita)]
 pub(crate) mod adwaita;
+#[cfg(look_breeze)]
+pub(crate) mod breeze;
 #[cfg(look_macos)]
 pub(crate) mod macos;
 
-use gpui::{AnyElement, Div, Pixels, div, prelude::*};
+use gpui::{AnyElement, App, Div, Entity, Pixels, Window, div, prelude::*};
 
 /// Adds a bottom bar's three regions to `bar`, a flex row. The start and end
 /// regions share the space left by the center one equally (`flex_1` with a
@@ -43,4 +45,21 @@ pub(crate) fn bar_regions(
                 .children(center),
         )
         .child(side(end).justify_end())
+}
+
+/// A mouse handler that records whether a button is pressed, for looks
+/// whose buttons show pressed only while the pointer is over them.
+pub(crate) fn set_pressed<E>(
+    pressed: &Entity<bool>,
+    value: bool,
+) -> impl Fn(&E, &mut Window, &mut App) + 'static {
+    let pressed = pressed.clone();
+    move |_, _, cx| {
+        pressed.update(cx, |pressed, cx| {
+            if *pressed != value {
+                *pressed = value;
+                cx.notify();
+            }
+        })
+    }
 }

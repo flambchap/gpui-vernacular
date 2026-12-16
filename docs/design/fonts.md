@@ -2,7 +2,8 @@
 
 User guide: [../guide/looks.md](../guide/looks.md#fonts).
 Code: `crates/widgets/src/looks/<look>.rs` (each look's font),
-`src/linux.rs` (reading GNOME's settings).
+`src/linux.rs` (reading GNOME's and KDE's settings), `src/kde.rs` (parsing
+KDE's).
 
 ## Rule
 
@@ -65,6 +66,43 @@ systems without it (older GNOME, other desktops) the right fallback.
 
 To verify on macOS: that GPUI picks the bold instance of the variable font
 for button labels.
+
+## Breeze
+
+| Platform | Font |
+|----------|------|
+| Linux and other Unix | The user's KDE UI font, else Noto Sans 10 pt |
+| Elsewhere (a preview) | Noto Sans 10 pt, Plasma's default |
+
+### Where the user's font comes from
+
+Qt apps on Plasma get their font from the KDE platform theme
+(plasma-integration), which reads `font` in the `[General]` group of
+`kdeglobals`, merged over KConfig's cascade (see
+[platform-palette.md](platform-palette.md) for the files). The value is
+`QFont::toString()`: `Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1`, that is
+family, point size, pixel size (when the point size is -1), then style
+fields we don't need. We keep the family and the size, and draw at 96 dpi
+as Qt does; Wayland scales the result. When the key is missing, Plasma's
+default is Noto Sans 10 pt.
+
+KDE's `forceFontDPI` is an X11-only setting; the library targets Wayland and
+ignores it.
+
+The family must be installed, as for Adwaita; otherwise the look uses Noto
+Sans at the user's size. Breeze sizes buttons and bars from the font's line
+height, so the look reads the font's ascent and descent once, in `prepare`,
+and rounds each as `QFontMetrics::height()` does (18 px for Noto Sans
+10 pt).
+
+### The bundled font
+
+`crates/widgets/fonts/noto-sans/NotoSans-Regular.ttf`, Noto Sans 2.015
+(Latin, Greek, Cyrillic) from Fedora's google-noto-sans-fonts 20251201,
+about 620 KB. SIL Open Font License 1.1 (`LICENSE` next to it). Only the
+regular weight: Breeze draws button and bar labels in it, never bold. It is
+registered only when the system lacks a font of that name, like Adwaita
+Sans.
 
 ## macOS
 

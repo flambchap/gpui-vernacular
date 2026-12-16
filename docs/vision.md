@@ -117,7 +117,7 @@ button.
 | `MacOs`     | macOS 26              | Started |
 | `Windows11` | Windows 11            | Planned |
 | `Adwaita`   | GNOME (libadwaita)    | Started |
-| `Breeze`    | KDE Plasma 6 (Qt 6)   | Planned |
+| `Breeze`    | KDE Plasma 6 (Qt 6)   | Started |
 | `Cosmic`    | COSMIC (libcosmic)    | Planned |
 
 Linux desktops without a design system of their own (Xfce, Cinnamon,
@@ -154,16 +154,19 @@ the options of every look it cares about on the same widget, and each look
 picks out its own:
 
 ```rust
-use gpui_vernacular::adwaita::{BarText, BottomBarExt, ButtonExt, ButtonStyle};
+use gpui_vernacular::adwaita::{BarText, BottomBarExt as _, ButtonExt as _, ButtonShape};
+use gpui_vernacular::breeze::{BarStyle, BottomBarExt as _};
 
 BottomBar::new()
-    .start(Button::new("Add").adwaita_style(ButtonStyle::Flat))
+    .start(Button::new("Add").adwaita_shape(ButtonShape::Pill))
     .end("3 items")
     .adwaita_text(BarText::Caption)
+    .breeze_style(BarStyle::Footer)
 ```
 
-On GNOME the bar has a flat button and caption text; on macOS both options
-are ignored; previewing Adwaita on a Mac shows them, exactly as on GNOME.
+On GNOME the bar has a pill button and caption text; on KDE Plasma it is a
+Kirigami footer; on macOS every option is ignored; previewing Adwaita on a
+Mac shows its options, exactly as on GNOME.
 The choice between Linux looks, all compiled into the same build, is made at
 runtime, and the same code serves each. (An earlier design compiled the
 modules only with their look and had apps wrap option code in a `cfg`; that
@@ -183,6 +186,7 @@ are look options.
 | Look      | Module               | Options |
 |-----------|----------------------|---------|
 | `Adwaita` | `gpui_vernacular::adwaita` | `ButtonExt::adwaita_style`, `ButtonExt::adwaita_shape`, `BottomBarExt::adwaita_text`, `BottomBarExt::adwaita_style` |
+| `Breeze`  | `gpui_vernacular::breeze`  | `ButtonExt::breeze_round`, `ButtonExt::breeze_neutral_highlight`, `BottomBarExt::breeze_style` |
 
 ## Which looks are compiled in
 
@@ -277,11 +281,14 @@ without changing any widget:
 
 - **macOS**: `NSColor`, which also gives Increase Contrast and the accent
   color.
-- **Linux (planned)**: the XDG Desktop Portal setting namespace
-  `org.freedesktop.appearance`, which GNOME, KDE and COSMIC all provide:
-  `color-scheme` (light/dark), `accent-color` (the user's accent, e.g.
-  GNOME 47+ accents and Ubuntu's orange) and `contrast` (high contrast).
-  One API covers every Linux look.
+- **Breeze**: the user's KDE color scheme, from `kdeglobals`, read once by
+  `init`: the look's **platform palette** (see
+  [design/platform-palette.md](design/platform-palette.md)).
+- **Linux, other looks (planned)**: the XDG Desktop Portal setting
+  namespace `org.freedesktop.appearance`, which GNOME, KDE and COSMIC all
+  provide: `color-scheme` (light/dark), `accent-color` (the user's accent,
+  e.g. GNOME 47+ accents and Ubuntu's orange) and `contrast` (high
+  contrast).
 
 The `Theme` also gives apps the colors they need around the widgets, such
 as the window background.
@@ -290,10 +297,11 @@ as the window background.
 
 Each look uses its platform's UI font, preferring the user's setting: on
 macOS `.SystemUIFont` (SF Pro); in the Adwaita look the font chosen in
-GNOME's settings, read once by `init` on Linux. When the setting can't be
-read or names a missing font, a look uses its platform's default font. The
-Adwaita look bundles Adwaita Sans for that, so it also draws the right font
-in a preview on any machine. SF Pro can't be bundled, so a macOS preview
+GNOME's settings, and in the Breeze look the one chosen in KDE's, read once
+by `init` on Linux. When the setting can't be read or names a missing font,
+a look uses its platform's default font. The Adwaita look bundles Adwaita
+Sans and the Breeze look Noto Sans for that, so they also draw the right
+font in a preview on any machine. SF Pro can't be bundled, so a macOS preview
 elsewhere uses the host's UI font. See [design/fonts.md](design/fonts.md).
 
 ## Widgets
@@ -316,6 +324,7 @@ Features that aren't widgets have the same two documents:
 |---------|-------|--------|
 | Looks: choosing, previewing, look options | [guide/looks.md](guide/looks.md) | [design/looks.md](design/looks.md) |
 | Fonts | [guide/looks.md](guide/looks.md#fonts) | [design/fonts.md](design/fonts.md) |
+| Platform palette (the user's KDE color scheme) | [guide/looks.md](guide/looks.md#colors) | [design/platform-palette.md](design/platform-palette.md) |
 
 The project's vocabulary (look, appearance, bottom bar, …) is defined in
 [`CONTEXT.md`](../CONTEXT.md).
@@ -324,8 +333,9 @@ The project's vocabulary (look, appearance, bottom bar, …) is defined in
 
 `crates/gallery` is a demo app. It opens one maximized window whose
 background follows the system theme, and shows the widgets in the current
-look: a button in the middle, a row of buttons with the Adwaita look
-options, a button that slides the bottom bar out and back, and a bottom bar
-whose small button hides and shows the first button. Run it with
-`GPUI_VERNACULAR_LOOK=adwaita` to preview the Adwaita look anywhere. It will
+look: a button in the middle, flat and disabled buttons, a row of buttons
+with the Adwaita look options and one with the Breeze look options, a
+button that slides the bottom bar out and back, and a bottom bar whose
+small button hides and shows the first button. Run it with
+`GPUI_VERNACULAR_LOOK=adwaita` or `=breeze` to preview those looks anywhere. It will
 grow to show every widget in every compiled-in look.

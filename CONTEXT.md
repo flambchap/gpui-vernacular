@@ -36,6 +36,12 @@ _Avoid_: Emulation, simulation
 Light or dark, following the operating system setting, within a look.
 _Avoid_: Mode, color scheme
 
+**Platform palette**:
+The colors a user picked in their platform's settings, such as a KDE color
+scheme or an accent color, that a look draws with in place of its built-in
+colors when they suit the window's appearance.
+_Avoid_: Color scheme, user theme
+
 ### Widgets
 
 **Control size**:

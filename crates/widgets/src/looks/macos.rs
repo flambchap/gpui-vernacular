@@ -6,13 +6,13 @@
 //! `.push`, control sizes `.regular` and `.small`) and `NSColor` in the Aqua
 //! and Dark Aqua appearances. See `docs/design/` for each widget.
 
-use gpui::{AnyElement, App, Entity, Hsla, MouseButton, Window, div, hsla, prelude::*, px, rgb};
+use gpui::{AnyElement, App, Hsla, MouseButton, Window, div, hsla, prelude::*, px, rgb};
 
 use crate::bottom_bar::BottomBar;
 use crate::button::Button;
 use crate::control_size::ControlSize;
 use crate::look::Look;
-use crate::looks::bar_regions;
+use crate::looks::{bar_regions, set_pressed};
 use crate::theme::{Appearance, BottomBarColors, ButtonColors, Colors, Theme};
 
 /// AppKit's system font; GPUI maps it to SF Pro on macOS and to the host's UI
@@ -107,7 +107,9 @@ pub(crate) fn theme(appearance: Appearance) -> Theme {
 }
 
 /// A push button. Like AppKit, it has no hover effect, and shows the pressed
-/// fill only while the pointer is over the pressed button.
+/// fill only while the pointer is over the pressed button. A flat button is
+/// a borderless `NSButton`: no fill until pressed (estimated, see
+/// `docs/design/button.md`).
 pub(crate) fn button(
     button: Button,
     theme: &Theme,
@@ -116,6 +118,11 @@ pub(crate) fn button(
 ) -> AnyElement {
     let colors = theme.colors.button;
     let metrics = button_metrics(button.size);
+    let (fill, fill_disabled) = if button.flat {
+        (Hsla::transparent_black(), Hsla::transparent_black())
+    } else {
+        (colors.fill, colors.fill_disabled)
+    };
     let base = div()
         .id(button.id.clone())
         .flex()
@@ -130,8 +137,7 @@ pub(crate) fn button(
         .whitespace_nowrap();
 
     let element = if button.disabled {
-        base.bg(colors.fill_disabled)
-            .text_color(colors.text_disabled)
+        base.bg(fill_disabled).text_color(colors.text_disabled)
     } else {
         // GPUI's `.active()` keeps its style until the mouse button is
         // released, even after the pointer leaves. AppKit removes the
@@ -140,7 +146,7 @@ pub(crate) fn button(
         let pressed = window.use_keyed_state(button.id.clone(), cx, |_, _| false);
         let fill_pressed = colors.fill_pressed;
         let element = base
-            .bg(colors.fill)
+            .bg(fill)
             .text_color(colors.text)
             .when(*pressed.read(cx), |element| {
                 element.hover(move |style| style.bg(fill_pressed))
@@ -155,22 +161,6 @@ pub(crate) fn button(
     };
 
     element.child(button.label).into_any_element()
-}
-
-/// A mouse handler that records whether a button is pressed.
-fn set_pressed<E>(
-    pressed: &Entity<bool>,
-    value: bool,
-) -> impl Fn(&E, &mut Window, &mut App) + 'static {
-    let pressed = pressed.clone();
-    move |_, _, cx| {
-        pressed.update(cx, |pressed, cx| {
-            if *pressed != value {
-                *pressed = value;
-                cx.notify();
-            }
-        })
-    }
 }
 
 /// A bottom bar like the ones AppKit draws with

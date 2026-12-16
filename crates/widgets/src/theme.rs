@@ -70,9 +70,11 @@ impl Theme {
     /// The theme for a look and appearance.
     ///
     /// This is the single place colors and fonts are looked up. Colors come
-    /// from each look's built-in tables; the font from the user's settings
-    /// where the look reads them (Adwaita on Linux, see
-    /// `docs/design/fonts.md`), which `init` and `set_look` read beforehand,
+    /// from each look's built-in tables, or from the user's platform palette
+    /// where the look reads one (Breeze on Linux, see
+    /// `docs/design/platform-palette.md`); the font from the user's settings
+    /// where the look reads them (Adwaita and Breeze on Linux, see
+    /// `docs/design/fonts.md`). `init` and `set_look` read these beforehand,
     /// so this does no system calls.
     pub fn resolve(look: Look, appearance: Appearance, cx: &App) -> Theme {
         match look {
@@ -80,6 +82,8 @@ impl Theme {
             Look::MacOs => looks::macos::theme(appearance),
             #[cfg(look_adwaita)]
             Look::Adwaita => looks::adwaita::theme(appearance, cx),
+            #[cfg(look_breeze)]
+            Look::Breeze => looks::breeze::theme(appearance, cx),
         }
     }
 

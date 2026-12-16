@@ -18,7 +18,7 @@ Linux has a fallback.
 
 Linux falls back to Adwaita because Linux desktops without a design system
 of their own (Xfce, Cinnamon, MATE, …) mostly run GTK apps, and on current
-Ubuntu GNOME apps are libadwaita. A planned look (Breeze, COSMIC)
+Ubuntu GNOME apps are libadwaita. A planned look (COSMIC)
 also falls back to Adwaita until it lands; the log says so at
 `info` level. Before this rule, the fallback was the first compiled-in look,
 which in a debug build on KDE was `MacOs`.
@@ -83,12 +83,16 @@ debug build. That means the preview must draw exactly what the platform
 draws, which requires:
 
 - **Look options apply** in previews (see above).
-- **The look's font is there.** The Adwaita look bundles Adwaita Sans (see
-  [fonts.md](fonts.md)); macOS's SF Pro can't be bundled, so a macOS
-  preview elsewhere uses the host's UI font.
+- **The look's font is there.** The Adwaita look bundles Adwaita Sans and
+  the Breeze look Noto Sans (see [fonts.md](fonts.md)); macOS's SF Pro
+  can't be bundled, so a macOS preview elsewhere uses the host's UI font.
 - **Settings read from the platform come from the platform only.** A
   preview uses the platform's defaults, not the host's settings: an
-  Adwaita preview on a Mac draws GNOME's default font, not the Mac's.
+  Adwaita preview on a Mac draws GNOME's default font, not the Mac's, and a
+  Breeze preview draws Breeze Light or Breeze Dark, not the host's colors.
+  On a Linux machine, the Adwaita and Breeze looks read GNOME's and KDE's
+  settings wherever they are, so a Breeze preview on a GNOME machine with
+  a `kdeglobals` uses it.
 
 A preview can't change what the library doesn't draw: the window frame and
 title bar, and how the host rasterizes text.

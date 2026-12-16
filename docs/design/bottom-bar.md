@@ -58,8 +58,8 @@ bar, because it holds both text and buttons.
   fixed name. It requests animation frames only while sliding.
 - **Out of scope for now:** icon buttons (need an icon source; SF Symbols
   can't be bundled), transient messages (libadwaita would show these as
-  toasts, so they are a separate feature), looks other than macOS and
-  Adwaita, tracking scrolling for a flat Adwaita bar (the app says whether
+  toasts, Qt as `QStatusBar::showMessage`, so they are a separate feature),
+  the COSMIC and Windows 11 looks, tracking scrolling for a flat Adwaita bar (the app says whether
   content is under it), the inactive-window (backdrop) colors.
 
 ## macOS 26 look
@@ -131,11 +131,52 @@ slide-up transition, GTK's default 250 ms, eased out with a cubic curve. We
 clip the bar to the revealed height, so its top edge shows first, as in GTK.
 The final step is exact: a hidden bar takes no space and isn't drawn.
 
+## Breeze look
+
+KDE has two bottom bars. Qt Widgets apps (Dolphin, Okular, Kate) have a
+`QStatusBar`; Kirigami apps put a `ToolBar` in a page's footer. We copy the
+status bar by default, since most Plasma desktop apps show one, and offer
+the footer as a look option.
+
+From Breeze 6.8.4 (`Style::drawPanelStatusBarPrimitive`,
+`PE_FrameStatusBarItem`) and Kirigami 6.33 (`Separator.qml`,
+qqc2-desktop-style's `ToolBar.qml`), and real bars drawn with Qt 6.11 and
+the stock schemes at scale 1, then compared with a live Qt window on
+Plasma 6.8.
+
+| Property | `StatusBar` (default) | `Footer` | Source |
+|----------|-----------------------|----------|--------|
+| Native height | as tall as its contents: 23 px for text (1 + 2 + 18 + 2), 39 px with a push button | at least 48 px | measured; `ToolBar` `implicitHeight` |
+| Padding | 2 px left, top and bottom, none on the right | 4 px all around (`Kirigami.Units.smallSpacing`) | measured |
+| Gap between items and regions | 6 px | 4 px | measured `QStatusBar` spacing; Kirigami's HIG spacing, as `RowLayout`'s own default (5 px) is not a design choice |
+| Background | `Window` | `Window` | measured |
+| Separator above | 1 px `mix(Window, WindowText, frame contrast)`: #c6c8c9 light, #4c4e51 dark | 1 px Kirigami `ColorUtils::linearInterpolation(Window, WindowText, frame contrast)`, which interpolates in HSV: #c2c5c9 light, #474c51 dark | `Helper::separatorColor`; `Separator.qml`; measured |
+| Text | the user's KDE font, `WindowText`, not dimmed | the same | measured |
+| Buttons | push buttons, as elsewhere (34 px) | the same | measured |
+
+Breeze draws the status bar's separator only when the bar's parent is a
+`QMainWindow`, which is where status bars live; we always draw it. It draws
+no frame around items (`PE_FrameStatusBarItem` is empty), and no size grip,
+though `QStatusBar` keeps 20 px for one on the right while the window isn't
+maximized; we keep none (KDE's own apps mostly turn the grip off). Neither
+bar animates when hidden.
+
+A `QStatusBar` has no center region. The closest native equivalent is
+items centered in the bar, which is what `bar_regions` does for every look.
+
+### What KDE has beyond the shared API
+
+| Feature | Status |
+|---------|--------|
+| The Kirigami footer instead of the status bar | Look option: `breeze::BottomBarExt::breeze_style(BarStyle::Footer)` |
+| Temporary messages (`QStatusBar::showMessage`) | Out of scope, as toasts are for Adwaita |
+| Flat tool buttons, the usual buttons in KDE status bars | Need icon and tool buttons first |
+
 ## Adding a look
 
 Add a `bottom_bar(bar, theme)` function to the look's module, fill in
 `Colors::bottom_bar` in its theme, and add the match arm in
 `BottomBar::render`. Native references: Adwaita uses
-`GtkActionBar`; Breeze uses `QStatusBar`; Windows 11 and COSMIC have no
+`GtkActionBar`; Breeze `QStatusBar`; Windows 11 and COSMIC have no
 widget, so copy a first-party app (Notepad, COSMIC Files). Add the values
 here, in a section per look.

@@ -111,6 +111,30 @@ fn running_processes() -> Vec<String> {
         .collect()
 }
 
+/// The text of every `kdeglobals` in KConfig's cascade, least important
+/// first: each directory of `XDG_CONFIG_DIRS` from last to first (Plasma puts
+/// its look-and-feel defaults, `~/.config/kdedefaults`, at the front), then
+/// the user's own `$XDG_CONFIG_HOME/kdeglobals`. Files that are missing or
+/// unreadable are skipped; with none, the result is empty.
+#[cfg(look_breeze)]
+pub(crate) fn kdeglobals() -> Vec<String> {
+    let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
+    let mut dirs: Vec<std::path::PathBuf> = match var("XDG_CONFIG_DIRS") {
+        Some(dirs) => std::env::split_paths(&dirs).collect(),
+        None => vec!["/etc/xdg".into()],
+    };
+    dirs.reverse();
+    if let Some(home) = var("XDG_CONFIG_HOME")
+        .map(Into::into)
+        .or_else(|| var("HOME").map(|home| Path::new(&home).join(".config")))
+    {
+        dirs.push(home);
+    }
+    dirs.iter()
+        .filter_map(|dir| std::fs::read_to_string(dir.join("kdeglobals")).ok())
+        .collect()
+}
+
 /// GNOME's UI font as the user set it: a family and a size in points, with
 /// GNOME's text scaling factor already applied.
 #[derive(Clone, Debug, PartialEq)]

@@ -22,6 +22,9 @@ pub enum Look {
     /// GNOME's libadwaita.
     #[cfg(look_adwaita)]
     Adwaita,
+    /// KDE Plasma's Breeze.
+    #[cfg(look_breeze)]
+    Breeze,
 }
 
 impl Look {
@@ -31,6 +34,8 @@ impl Look {
         Look::MacOs,
         #[cfg(look_adwaita)]
         Look::Adwaita,
+        #[cfg(look_breeze)]
+        Look::Breeze,
     ];
 
     /// The look's short name, as used by `GPUI_VERNACULAR_LOOK`.
@@ -49,6 +54,8 @@ impl Look {
             Look::MacOs => LookId::MacOs,
             #[cfg(look_adwaita)]
             Look::Adwaita => LookId::Adwaita,
+            #[cfg(look_breeze)]
+            Look::Breeze => LookId::Breeze,
         }
     }
 
@@ -103,6 +110,8 @@ fn prepare(look: Look, cx: &mut App) {
         Look::MacOs => {}
         #[cfg(look_adwaita)]
         Look::Adwaita => crate::looks::adwaita::prepare(cx),
+        #[cfg(look_breeze)]
+        Look::Breeze => crate::looks::breeze::prepare(cx),
     }
 }
 
@@ -211,6 +220,8 @@ mod tests {
         assert_eq!(env_look(Some(" MacOS ")), Some(Look::MacOs));
         #[cfg(look_adwaita)]
         assert_eq!(env_look(Some("Adwaita")), Some(Look::Adwaita));
+        #[cfg(look_breeze)]
+        assert_eq!(env_look(Some("breeze")), Some(Look::Breeze));
     }
 
     #[test]

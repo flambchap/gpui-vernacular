@@ -23,12 +23,15 @@ pub struct Button {
     pub(crate) id: ElementId,
     pub(crate) label: SharedString,
     pub(crate) disabled: bool,
-    // Looks with a single button size (Adwaita) don't read it.
+    // Looks with a single button size (Adwaita, Breeze) don't read it.
     #[cfg_attr(not(look_macos), allow(dead_code))]
     pub(crate) size: ControlSize,
+    pub(crate) flat: bool,
     pub(crate) on_click: Option<ClickHandler>,
     /// Look options, see [`crate::adwaita::ButtonExt`].
     pub(crate) adwaita: crate::adwaita::ButtonOptions,
+    /// Look options, see [`crate::breeze::ButtonExt`].
+    pub(crate) breeze: crate::breeze::ButtonOptions,
 }
 
 impl Button {
@@ -41,8 +44,10 @@ impl Button {
             label,
             disabled: false,
             size: ControlSize::Regular,
+            flat: false,
             on_click: None,
             adwaita: Default::default(),
+            breeze: Default::default(),
         }
     }
 
@@ -63,6 +68,15 @@ impl Button {
         self
     }
 
+    /// A flat button has no fill or frame until the pointer is over it, for
+    /// buttons in toolbars and bars, or among content. Each look draws its
+    /// own flat button: libadwaita's `.flat`, Breeze's flat `QPushButton`, a
+    /// borderless `NSButton` on macOS. Defaults to `false`.
+    pub fn flat(mut self, flat: bool) -> Self {
+        self.flat = flat;
+        self
+    }
+
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -80,6 +94,8 @@ impl RenderOnce for Button {
             Look::MacOs => looks::macos::button(self, &theme, window, cx),
             #[cfg(look_adwaita)]
             Look::Adwaita => looks::adwaita::button(self, &theme),
+            #[cfg(look_breeze)]
+            Look::Breeze => looks::breeze::button(self, &theme, window, cx),
         }
     }
 }

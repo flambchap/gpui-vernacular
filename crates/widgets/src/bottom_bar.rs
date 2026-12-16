@@ -42,6 +42,9 @@ pub struct BottomBar {
     /// Look options, see [`crate::adwaita::BottomBarExt`].
     #[cfg_attr(not(look_adwaita), allow(dead_code))]
     pub(crate) adwaita: crate::adwaita::BarOptions,
+    /// Look options, see [`crate::breeze::BottomBarExt`].
+    #[cfg_attr(not(look_breeze), allow(dead_code))]
+    pub(crate) breeze: crate::breeze::BarOptions,
 }
 
 impl Default for BottomBar {
@@ -54,6 +57,7 @@ impl Default for BottomBar {
             height: None,
             revealed: true,
             adwaita: Default::default(),
+            breeze: Default::default(),
         }
     }
 }
@@ -74,7 +78,7 @@ impl BottomBar {
     ///
     /// Hide a bar with `.revealed(false)` rather than by leaving it out, so
     /// each look can hide it its own way: the Adwaita look slides it down
-    /// like `GtkActionBar`, the macOS look removes it at once.
+    /// like `GtkActionBar`, the macOS and Breeze looks remove it at once.
     pub fn revealed(mut self, revealed: bool) -> Self {
         self.revealed = revealed;
         self
@@ -120,6 +124,8 @@ impl RenderOnce for BottomBar {
             Look::MacOs => looks::macos::bottom_bar(self, &theme),
             #[cfg(look_adwaita)]
             Look::Adwaita => looks::adwaita::bottom_bar(self, &theme, window, cx),
+            #[cfg(look_breeze)]
+            Look::Breeze => looks::breeze::bottom_bar(self, &theme, cx),
         }
     }
 }
