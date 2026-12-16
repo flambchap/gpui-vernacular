@@ -27,6 +27,8 @@ pub struct Button {
     #[cfg_attr(not(look_macos), allow(dead_code))]
     pub(crate) size: ControlSize,
     pub(crate) on_click: Option<ClickHandler>,
+    /// Look options, see [`crate::adwaita::ButtonExt`].
+    pub(crate) adwaita: crate::adwaita::ButtonOptions,
 }
 
 impl Button {
@@ -40,6 +42,7 @@ impl Button {
             disabled: false,
             size: ControlSize::Regular,
             on_click: None,
+            adwaita: Default::default(),
         }
     }
 

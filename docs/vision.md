@@ -45,13 +45,14 @@ round.
   home on every platform.
 - **Then go further where you care.** Each look adds **look options**
   (settings only its platform has) and **look widgets** (controls only its
-  platform has). The app reaches them through Rust's conditional
-  compilation, or dynamic dispatch when the choice is made at runtime. The
+  platform has). Look options sit in the same code as the shared API, and
+  each look draws its own and ignores the others'. The
   intersection of all platforms is where the shared API stops, not where
   the library stops.
 - **Draw everything with GPUI**, which renders on the GPU. The widgets
-  behave the same in every look, any look can be previewed on any machine
-  in a debug build (Adwaita on a Mac, for example), and apps are fast. See
+  behave the same in every look, any look can be previewed exactly on any
+  machine in a debug build (Adwaita on a Mac, for example), and apps are
+  fast. See
   [ADR 0001](adr/0001-draw-instead-of-wrapping-native-controls.md).
 
 ## Principles
@@ -67,6 +68,13 @@ round.
 - **Never the lowest common denominator.** What only one platform has
   becomes a look option or a look widget, never a reason to leave it out
   (see "Shared API and look options" below).
+- **Any look previews exactly on any machine.** In a debug build, setting
+  `GPUI_VERNACULAR_LOOK` draws an app exactly as on that platform: the same
+  sizes, colors, fonts, behavior and look options, with the platform's
+  default settings. Previewing GNOME or KDE on a Mac is a debugging tool,
+  so a preview that differs from the real thing is a bug. Only what the
+  library doesn't draw (the window frame, the host's text rasterizer) stays
+  the host's. See [design/looks.md](design/looks.md#previews).
 - **Fast and light.** Apps built with the library should be much faster and
   use much less memory than WebView-based apps (Electron, Tauri, Dioxus),
   and than JVM toolkits like SWT even once HotSpot has compiled
@@ -139,35 +147,34 @@ This serves two kinds of apps:
   adds look options in the places it cares about, per platform and per
   look.
 
-How a look option is offered depends on the case:
+Each look has a public module, such as `gpui_vernacular::adwaita`, with
+extension traits that add the look's options to shared widgets, such as
+`ButtonExt::adwaita_style`. The modules exist in **every build**, whichever
+looks are compiled in, so code that uses them needs no `cfg`. The app sets
+the options of every look it cares about on the same widget, and each look
+picks out its own:
 
-- **Extra compilation**, the usual way. Each look has a public module,
-  such as `gpui_vernacular::adwaita`, that exists only when the look is
-  compiled in (see below). It holds extension traits that add the look's
-  options to shared widgets, such as `BottomBarExt::adwaita_text`. The app
-  puts the code that uses it behind the matching `cfg`, typically one
-  function per platform:
+```rust
+use gpui_vernacular::adwaita::{BarText, BottomBarExt, ButtonExt, ButtonStyle};
 
-  ```rust
-  #[cfg(all(unix, not(target_os = "macos")))]
-  fn status_bar(bar: BottomBar) -> BottomBar {
-      use gpui_vernacular::adwaita::{BarText, BottomBarExt};
-      bar.adwaita_text(BarText::Caption)
-  }
+BottomBar::new()
+    .start(Button::new("Add").adwaita_style(ButtonStyle::Flat))
+    .end("3 items")
+    .adwaita_text(BarText::Caption)
+```
 
-  #[cfg(not(all(unix, not(target_os = "macos"))))]
-  fn status_bar(bar: BottomBar) -> BottomBar {
-      bar
-  }
-  ```
-
-- **Dynamic dispatch**, where the choice can only be made at runtime, for
-  example between Linux looks that are all compiled into the same build.
+On GNOME the bar has a flat button and caption text; on macOS both options
+are ignored; previewing Adwaita on a Mac shows them, exactly as on GNOME.
+The choice between Linux looks, all compiled into the same build, is made at
+runtime, and the same code serves each. (An earlier design compiled the
+modules only with their look and had apps wrap option code in a `cfg`; that
+broke previews, see [design/looks.md](design/looks.md#look-options-in-every-build).)
 
 A look can also have **look widgets**: controls that exist only on its
-platform, such as a libadwaita banner. They live in the same public module
-(`gpui_vernacular::adwaita::…`), exist only when the look is compiled in, and
-are used behind the same `cfg` as look options. None exists yet.
+platform, such as a libadwaita banner. They will live in the same public
+module (`gpui_vernacular::adwaita::…`) and be compiled only with their
+look. None exists yet; when the first one lands it needs a way for apps to
+use it that keeps previews exact.
 
 Look options never change the shared API: adding one touches only the
 look's module and the widget's stored settings. Each widget's design doc
@@ -176,7 +183,7 @@ are look options.
 
 | Look      | Module               | Options |
 |-----------|----------------------|---------|
-| `Adwaita` | `gpui_vernacular::adwaita` | `BottomBarExt::adwaita_text` |
+| `Adwaita` | `gpui_vernacular::adwaita` | `ButtonExt::adwaita_style`, `ButtonExt::adwaita_shape`, `BottomBarExt::adwaita_text`, `BottomBarExt::adwaita_style` |
 
 ## Which looks are compiled in
 
@@ -194,6 +201,12 @@ keep apps small.
 Debug builds include every look so any look can be previewed on any
 machine. The `all-looks` Cargo feature forces them into a release build
 (for a gallery or screenshot tool, for example).
+
+Every build must contain its platform's own look: macOS needs `MacOs`,
+Windows `Windows11`, Linux and other Unix `Adwaita`. `build.rs` sets the
+`no_native_look` cfg when it is not implemented yet, and the library then
+stops the build with a `compile_error!`. Until `Windows11` exists, the
+library does not build for Windows, even in debug.
 
 A look that is not compiled in does not exist in the `Look` enum, so naming
 it is a compile error. **Trade-off:** code such as
@@ -220,17 +233,23 @@ in this order, first match wins:
    look that is not compiled in, or an unknown value, is ignored with a
    warning.
 3. **Detection**:
-   - macOS → `MacOs`
-   - Windows → `Windows11`
-   - Linux and other Unix, from `XDG_CURRENT_DESKTOP` (a colon-separated
-     list, compared case-insensitively), first match wins:
+   - macOS → `MacOs`, always.
+   - Windows → `Windows11`, always (not built yet, see above).
+   - Linux and other Unix → the running desktop's look, found from
+     `XDG_CURRENT_DESKTOP` (each entry in order), `XDG_SESSION_DESKTOP`,
+     `DESKTOP_SESSION`, desktop-specific session variables, and finally
+     the desktop's own processes:
 
-     | `XDG_CURRENT_DESKTOP` contains | Look         |
+     | Desktop                        | Look         |
      |--------------------------------|--------------|
-     | `COSMIC`                       | `Cosmic`     |
-     | `KDE`, `LXQt`                  | `Breeze`     |
-     | `Pantheon`                     | `Elementary` |
-     | anything else: `GNOME`, `X-Cinnamon`, `XFCE`, `MATE`, `Budgie`, `Deepin`, a bare window manager, … | `Adwaita` |
+     | COSMIC                         | `Cosmic`     |
+     | KDE Plasma, LXQt               | `Breeze`     |
+     | Pantheon                       | `Elementary` |
+     | GNOME, Cinnamon, Xfce, MATE, Budgie, Deepin, a bare window manager, … | `Adwaita` |
+
+     When nothing names the desktop, or its look is not available yet,
+     the look is `Adwaita`. Only Linux has this fallback. Details in
+     [design/looks.md](design/looks.md).
 
 The look is chosen once at startup and stored app-wide; the desktop
 environment does not change while an app runs. Changing it with `set_look`
@@ -254,8 +273,8 @@ versions.
 ### Colors
 
 For now each look carries built-in color tables for Light and Dark,
-measured from the real platform controls. All colors are looked up in one
-place, `Theme::resolve`, so a later version can read live system colors
+measured from the real platform controls. All colors and fonts are looked
+up in one place, `Theme::resolve`, so a later version can read live system colors
 without changing any widget:
 
 - **macOS**: `NSColor`, which also gives Increase Contrast and the accent
@@ -271,13 +290,13 @@ as the window background.
 
 ### Fonts
 
-Each look names its platform's default UI font for dialogs: on macOS that
-is `.SystemUIFont` (SF Pro). Other platforms find this font through
-different APIs (fontconfig/the desktop's settings on Linux, the system
-message font on Windows); those lookups will sit behind the same `cfg`
-switches as the looks themselves. If a look's font is not installed, for
-example when previewing a Linux look on a Mac, the host's system UI font is
-used.
+Each look uses its platform's UI font, preferring the user's setting: on
+macOS `.SystemUIFont` (SF Pro); in the Adwaita look the font chosen in
+GNOME's settings, read once by `init` on Linux. When the setting can't be
+read or names a missing font, a look uses its platform's default font. The
+Adwaita look bundles Adwaita Sans for that, so it also draws the right font
+in a preview on any machine. SF Pro can't be bundled, so a macOS preview
+elsewhere uses the host's UI font. See [design/fonts.md](design/fonts.md).
 
 ## Widgets
 
@@ -293,6 +312,13 @@ Every widget has two documents, written when the widget is added:
 | `Button`    | [guide/button.md](guide/button.md) | [design/button.md](design/button.md) |
 | `BottomBar` | [guide/bottom-bar.md](guide/bottom-bar.md) | [design/bottom-bar.md](design/bottom-bar.md) |
 
+Features that aren't widgets have the same two documents:
+
+| Feature | Guide | Design |
+|---------|-------|--------|
+| Looks: choosing, previewing, look options | [guide/looks.md](guide/looks.md) | [design/looks.md](design/looks.md) |
+| Fonts | [guide/looks.md](guide/looks.md#fonts) | [design/fonts.md](design/fonts.md) |
+
 The project's vocabulary (look, appearance, bottom bar, …) is defined in
 [`CONTEXT.md`](../CONTEXT.md).
 
@@ -300,6 +326,8 @@ The project's vocabulary (look, appearance, bottom bar, …) is defined in
 
 `crates/gallery` is a demo app. It opens one maximized window whose
 background follows the system theme, and shows the widgets in the current
-look: a button in the middle, and a bottom bar whose small button hides and
-shows it. On Linux the bar uses the Adwaita caption look option. It will
+look: a button in the middle, a row of buttons with the Adwaita look
+options, a button that slides the bottom bar out and back, and a bottom bar
+whose small button hides and shows the first button. Run it with
+`GPUI_VERNACULAR_LOOK=adwaita` to preview the Adwaita look anywhere. It will
 grow to show every widget in every compiled-in look.

@@ -69,19 +69,22 @@ pub struct BottomBarColors {
 impl Theme {
     /// The theme for a look and appearance.
     ///
-    /// This is the single place colors are looked up. Today every look uses
-    /// its built-in tables; reading live system colors would go here.
-    pub fn resolve(look: Look, appearance: Appearance) -> Theme {
+    /// This is the single place colors and fonts are looked up. Colors come
+    /// from each look's built-in tables; the font from the user's settings
+    /// where the look reads them (Adwaita on Linux, see
+    /// `docs/design/fonts.md`), which `init` and `set_look` read beforehand,
+    /// so this does no system calls.
+    pub fn resolve(look: Look, appearance: Appearance, cx: &App) -> Theme {
         match look {
             #[cfg(look_macos)]
             Look::MacOs => looks::macos::theme(appearance),
             #[cfg(look_adwaita)]
-            Look::Adwaita => looks::adwaita::theme(appearance),
+            Look::Adwaita => looks::adwaita::theme(appearance, cx),
         }
     }
 
     /// The theme for the app's active look and this window's appearance.
     pub fn current(window: &Window, cx: &App) -> Theme {
-        Theme::resolve(look(cx), window.appearance().into())
+        Theme::resolve(look(cx), window.appearance().into(), cx)
     }
 }

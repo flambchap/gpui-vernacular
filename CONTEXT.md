@@ -27,6 +27,11 @@ A widget that only one look has, for a control that exists only on that
 platform; it can be used only where that look is compiled in.
 _Avoid_: Platform widget, native widget, extra widget
 
+**Preview**:
+Drawing a look on a machine of another platform, in a debug build, by
+setting `GPUI_VERNACULAR_LOOK`. It must match the real platform exactly.
+_Avoid_: Emulation, simulation
+
 **Appearance**:
 Light or dark, following the operating system setting, within a look.
 _Avoid_: Mode, color scheme

@@ -177,6 +177,10 @@ fn set_pressed<E>(
 /// `NSWindow.setContentBorderThickness(_:for: .minY)`: the window background,
 /// a hairline above, small secondary-colored text.
 pub(crate) fn bottom_bar(bar: BottomBar, theme: &Theme) -> AnyElement {
+    // AppKit has no bar to animate; a hidden bar is simply not there.
+    if !bar.revealed {
+        return div().into_any_element();
+    }
     let colors = theme.colors.bottom_bar;
     let gap = px(BOTTOM_BAR_GAP);
     let element = div()

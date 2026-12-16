@@ -20,12 +20,16 @@ fn main() {
     for id in LookId::ALL {
         println!("cargo::rustc-check-cfg=cfg(look_{})", id.name());
     }
+    println!("cargo::rustc-check-cfg=cfg(no_native_look)");
 
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let unix = env::var("CARGO_CFG_TARGET_FAMILY")
         .unwrap_or_default()
         .split(',')
         .any(|family| family == "unix");
+    // The looks this platform can use. The first is its own look, which every
+    // build for it needs: there is no fallback on macOS or Windows, and on
+    // Linux and other Unix systems Adwaita is the fallback.
     let native: &[LookId] = match os.as_str() {
         "macos" => &[LookId::MacOs],
         "windows" => &[LookId::Windows11],
@@ -45,5 +49,9 @@ fn main() {
         if id.is_implemented() && (debug || all_looks || native.contains(&id)) {
             println!("cargo::rustc-cfg=look_{}", id.name());
         }
+    }
+
+    if !native.first().is_some_and(|id| id.is_implemented()) {
+        println!("cargo::rustc-cfg=no_native_look");
     }
 }

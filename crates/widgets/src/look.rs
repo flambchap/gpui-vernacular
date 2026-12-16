@@ -79,14 +79,31 @@ impl LookState {
 pub fn init(cx: &mut App) {
     let detected = detect();
     let env = env_look(std::env::var(LOOK_ENV_VAR).ok().as_deref());
-    cx.set_global(LookState { detected, env, app: None });
+    cx.set_global(LookState {
+        detected,
+        env,
+        app: None,
+    });
+    prepare(look(cx), cx);
 }
 
 /// Forces a look for the whole app, overriding `GPUI_VERNACULAR_LOOK` and
 /// detection, and redraws every window.
 pub fn set_look(cx: &mut App, look: Look) {
     state_mut(cx).app = Some(look);
+    prepare(look, cx);
     cx.refresh_windows();
+}
+
+/// Reads what `look` needs from the system before anything is drawn in it,
+/// so drawing never makes system calls. Does nothing when it was done.
+fn prepare(look: Look, cx: &mut App) {
+    match look {
+        #[cfg(look_macos)]
+        Look::MacOs => {}
+        #[cfg(look_adwaita)]
+        Look::Adwaita => crate::looks::adwaita::prepare(cx),
+    }
 }
 
 /// The active look: the app's choice, else `GPUI_VERNACULAR_LOOK`, else the
@@ -105,50 +122,37 @@ fn state_mut(cx: &mut App) -> &mut LookState {
     cx.global_mut::<LookState>()
 }
 
-/// The look for the platform this app runs on.
+/// The look for the platform this app runs on. macOS always gets `MacOs`.
+#[cfg(target_os = "macos")]
 fn detect() -> Look {
-    let wanted = native_look(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref());
-    Look::from_id(wanted).unwrap_or_else(|| {
-        let fallback = Look::ALL[0];
-        log::warn!(
-            "gpui-vernacular: the `{}` look is not implemented yet; using `{}`",
-            wanted.name(),
-            fallback.name()
-        );
-        fallback
-    })
+    Look::MacOs
 }
 
-/// The platform's native look. `xdg_desktop` is the value of
-/// `XDG_CURRENT_DESKTOP`, used on Linux and other Unix systems.
-#[cfg_attr(any(target_os = "macos", target_os = "windows"), allow(unused_variables))]
-fn native_look(xdg_desktop: Option<&str>) -> LookId {
-    if cfg!(target_os = "macos") {
-        LookId::MacOs
-    } else if cfg!(target_os = "windows") {
-        LookId::Windows11
-    } else {
-        desktop_look(xdg_desktop)
+/// The look for the platform this app runs on. On Linux and other Unix
+/// systems that is the running desktop's look; when the desktop is unknown,
+/// or its look is not implemented or not compiled in, it is `Adwaita`.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn detect() -> Look {
+    let wanted = crate::linux::desktop_look();
+    match wanted.and_then(Look::from_id) {
+        Some(look) => look,
+        None => {
+            if let Some(wanted) = wanted {
+                log::info!(
+                    "gpui-vernacular: the `{}` look is not available yet; using `adwaita`",
+                    wanted.name()
+                );
+            }
+            Look::Adwaita
+        }
     }
 }
 
-/// Picks a Linux look from `XDG_CURRENT_DESKTOP` (a colon-separated list).
-fn desktop_look(xdg_desktop: Option<&str>) -> LookId {
-    let desktops: Vec<&str> = xdg_desktop
-        .unwrap_or_default()
-        .split(':')
-        .map(str::trim)
-        .collect();
-    let has = |name: &str| desktops.iter().any(|desktop| desktop.eq_ignore_ascii_case(name));
-    if has("COSMIC") {
-        LookId::Cosmic
-    } else if has("KDE") || has("LXQt") {
-        LookId::Breeze
-    } else if has("Pantheon") {
-        LookId::Elementary
-    } else {
-        LookId::Adwaita
-    }
+/// Windows always gets `Windows11`, which does not exist yet, so `lib.rs`
+/// stops the build before this is ever compiled into an app.
+#[cfg(not(unix))]
+fn detect() -> Look {
+    unreachable!("gpui-vernacular has no look for this platform")
 }
 
 /// Parses `GPUI_VERNACULAR_LOOK`. Unknown or not-compiled-in values are ignored
@@ -168,7 +172,9 @@ fn env_look(value: Option<&str>) -> Option<Look> {
     };
     let look = Look::from_id(id);
     if look.is_none() {
-        log::warn!("gpui-vernacular: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it");
+        log::warn!(
+            "gpui-vernacular: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it"
+        );
     }
     look
 }
@@ -176,27 +182,6 @@ fn env_look(value: Option<&str>) -> Option<Look> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn linux_desktops_map_to_looks() {
-        let cases = [
-            (Some("GNOME"), LookId::Adwaita),
-            (Some("ubuntu:GNOME"), LookId::Adwaita),
-            (Some("Budgie:GNOME"), LookId::Adwaita),
-            (Some("X-Cinnamon"), LookId::Adwaita),
-            (Some("XFCE"), LookId::Adwaita),
-            (Some("MATE"), LookId::Adwaita),
-            (Some("KDE"), LookId::Breeze),
-            (Some("LXQt"), LookId::Breeze),
-            (Some("COSMIC"), LookId::Cosmic),
-            (Some("pop:COSMIC"), LookId::Cosmic),
-            (Some("Pantheon"), LookId::Elementary),
-            (None, LookId::Adwaita),
-        ];
-        for (desktop, expected) in cases {
-            assert_eq!(desktop_look(desktop), expected, "{desktop:?}");
-        }
-    }
 
     #[test]
     fn look_ids_round_trip_through_names() {
@@ -231,7 +216,11 @@ mod tests {
     #[test]
     fn app_beats_env_beats_detection() {
         let look = Look::ALL[0];
-        let state = |env, app| LookState { detected: look, env, app };
+        let state = |env, app| LookState {
+            detected: look,
+            env,
+            app,
+        };
         assert_eq!(state(None, None).current(), look);
         assert_eq!(state(Some(look), None).current(), look);
         assert_eq!(state(None, Some(look)).current(), look);

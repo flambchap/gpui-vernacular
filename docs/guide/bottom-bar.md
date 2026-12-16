@@ -55,7 +55,7 @@ Any GPUI element can be an item. Leave a region empty if you don't need it.
 
 Pass a string to show text: `.end("Line 4, Column 10")`. It is drawn in the
 look's font, size and color for bar text (on macOS: 11 pt, secondary label
-color; on GNOME: 11 pt, dimmed). The text stays until your view renders the
+color; on GNOME: the user's UI font, 11 pt by default, dimmed). The text stays until your view renders the
 bar with different text. On GNOME you can make it smaller, see
 [Adwaita look options](#adwaita-look-options).
 
@@ -102,6 +102,23 @@ impl Render for MyView {
 
 The gallery app (`crates/gallery`) does exactly this.
 
+## Hiding the bar
+
+To hide the bar, keep it in the tree and pass `.revealed(false)`; pass
+`.revealed(true)` to show it again:
+
+```rust
+BottomBar::new().revealed(self.bar_shown).end("3 items")
+```
+
+Each look hides it its own way. The Adwaita look slides it down and out
+like `GtkActionBar` (250 ms); the macOS look removes it at once, as AppKit
+apps do. Leaving the bar out of the tree also hides it, but without the
+animation.
+
+If one parent holds two bars, give each its own `.id(…)` so each keeps its
+own animation.
+
 ## Height
 
 By default the bar is the look's native height (28 pt on macOS, 47 px on
@@ -117,38 +134,29 @@ clipped.
 
 ## Adwaita look options
 
-The Adwaita look can draw the bar's text as a caption: smaller (82 %) and
-still dimmed, like libadwaita's `.caption.dim-label`. It applies to all the
-plain text in the bar. This is a *look option*: it exists only in builds
-that include the Adwaita look, and other looks ignore it.
-
-Write the bar once, and pass it through a function that has one version per
-platform:
+These are *look options* (see [Looks](looks.md#look-options)): the Adwaita
+look draws them, other looks ignore them. They exist in every build, so the
+code needs no `cfg`, and previewing the Adwaita look on a Mac shows them
+too:
 
 ```rust
-fn render_bar(&self) -> BottomBar {
-    status_bar(BottomBar::new().end("3 items"))
-}
+use gpui_vernacular::adwaita::{BarStyle, BarText, BottomBarExt};
 
-#[cfg(all(unix, not(target_os = "macos")))]
-fn status_bar(bar: BottomBar) -> BottomBar {
-    use gpui_vernacular::adwaita::{BarText, BottomBarExt};
-    bar.adwaita_text(BarText::Caption)
-}
-
-#[cfg(not(all(unix, not(target_os = "macos"))))]
-fn status_bar(bar: BottomBar) -> BottomBar {
-    bar
-}
+BottomBar::new()
+    .end("3 items")
+    .adwaita_text(BarText::Caption)
+    .adwaita_style(BarStyle::Flat { content_under: self.list_scrolled_up })
 ```
-
-On Linux, if the user picks another look (for example
-`GPUI_VERNACULAR_LOOK=breeze`, once it exists), the option is ignored, so you
-don't need to check the look yourself.
 
 | Option | Values | Default |
 |--------|--------|---------|
-| `.adwaita_text(…)` | `BarText::Regular` (`.dim-label`), `BarText::Caption` (`.caption.dim-label`) | `Regular` |
+| `.adwaita_text(…)` | `BarText::Regular` (`.dim-label`); `BarText::Caption`: 82 % size, still dimmed (`.caption.dim-label`). Applies to all the plain text in the bar. | `Regular` |
+| `.adwaita_style(…)` | `BarStyle::RaisedBorder`: header bar background and a 1 px line (`ADW_TOOLBAR_RAISED_BORDER`); `BarStyle::Raised`: the same background and a soft shadow instead of the line (`ADW_TOOLBAR_RAISED`); `BarStyle::Flat { content_under }`: no background or line, and a shadow above the bar while `content_under` is `true` (`ADW_TOOLBAR_FLAT`) | `RaisedBorder` |
+
+libadwaita's own default is `Flat`, which tracks scrolling to show its
+shadow. GPUI doesn't tell the bar whether the content is scrolled, so with
+`Flat` you pass that yourself: `true` while the content goes on below the
+bar (a list not scrolled to its end), `false` otherwise.
 
 ## Not yet available
 

@@ -31,8 +31,26 @@ another platform lacks it. Other looks ignore a look option silently.
 Record the platform's extras, and which became look options, in the
 widget's design doc.
 
+Look options exist in every build, so apps use them without `cfg`.
 Controls that exist on only one platform become **look widgets** in the
 same module, compiled only with that look.
+
+## Any look previews exactly on any machine
+
+In a debug build, `GPUI_VERNACULAR_LOOK=<look>` must draw an app exactly as
+on that platform, on any machine: the same sizes, colors, fonts, behavior
+and look options, with the platform's default settings rather than the
+host's. Previews are how we debug looks, so a difference is a bug. When you
+add anything a look reads from its platform (a setting, a font, a system
+color), make the preview fall back to the platform's default, and bundle
+what the host may lack when its license allows. See "Previews" in
+[docs/design/looks.md](docs/design/looks.md).
+
+## Each platform gets its own look
+
+macOS always draws `MacOs` and Windows always `Windows11`; no other look
+stands in for them. Only Linux has a fallback: when the desktop is unknown
+or its look isn't built yet, it gets `Adwaita`.
 
 ## Fast and light
 

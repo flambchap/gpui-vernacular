@@ -10,21 +10,25 @@
 //! div().child(gpui_vernacular::Button::new("Advanced…"))
 //! ```
 
-#[cfg(not(any(look_macos, look_adwaita)))]
+// Every platform gets its own look and nothing else: macOS always draws
+// `MacOs`, Windows always `Windows11`. Until a platform's look exists, the
+// library does not build for it.
+#[cfg(no_native_look)]
 compile_error!(
-    "gpui-vernacular has no look for this target platform yet. \
-     Build in debug or enable the `all-looks` feature to use another platform's look."
+    "gpui-vernacular has no look for this target platform yet: \
+     macOS uses `MacOs`, Windows `Windows11`, Linux and other Unix `Adwaita`."
 );
 
 mod bottom_bar;
 mod button;
 mod control_size;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod linux;
 mod look;
 mod look_id;
 mod looks;
 mod theme;
 
-#[cfg(look_adwaita)]
 pub mod adwaita;
 
 pub use bottom_bar::BottomBar;

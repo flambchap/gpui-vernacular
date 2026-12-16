@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
 
-use gpui::{AnyElement, App, IntoElement, Length, RenderOnce, Window};
+use gpui::{AnyElement, App, ElementId, IntoElement, Length, RenderOnce, Window};
 
 use crate::look::Look;
 use crate::looks;
@@ -30,21 +30,54 @@ use crate::theme::Theme;
 ///             .end("3 items"),
 ///     )
 /// ```
-#[derive(IntoElement, Default)]
+#[derive(IntoElement)]
 pub struct BottomBar {
+    #[cfg_attr(not(look_adwaita), allow(dead_code))]
+    pub(crate) id: ElementId,
     pub(crate) start: Vec<AnyElement>,
     pub(crate) center: Vec<AnyElement>,
     pub(crate) end: Vec<AnyElement>,
     pub(crate) height: Option<Length>,
-    /// Look option, see [`crate::adwaita::BottomBarExt`].
-    #[cfg(look_adwaita)]
-    pub(crate) adwaita_text: crate::adwaita::BarText,
+    pub(crate) revealed: bool,
+    /// Look options, see [`crate::adwaita::BottomBarExt`].
+    #[cfg_attr(not(look_adwaita), allow(dead_code))]
+    pub(crate) adwaita: crate::adwaita::BarOptions,
+}
+
+impl Default for BottomBar {
+    fn default() -> Self {
+        BottomBar {
+            id: ElementId::Name("gpui-vernacular-bottom-bar".into()),
+            start: Vec::new(),
+            center: Vec::new(),
+            end: Vec::new(),
+            height: None,
+            revealed: true,
+            adwaita: Default::default(),
+        }
+    }
 }
 
 impl BottomBar {
     /// An empty bar of the look's native height.
     pub fn new() -> Self {
         BottomBar::default()
+    }
+
+    /// Sets the element id. Only needed when one parent holds two bars.
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+
+    /// Whether the bar is shown. Defaults to `true`.
+    ///
+    /// Hide a bar with `.revealed(false)` rather than by leaving it out, so
+    /// each look can hide it its own way: the Adwaita look slides it down
+    /// like `GtkActionBar`, the macOS look removes it at once.
+    pub fn revealed(mut self, revealed: bool) -> Self {
+        self.revealed = revealed;
+        self
     }
 
     /// Adds an item to the start region (the left, in left-to-right
@@ -86,7 +119,7 @@ impl RenderOnce for BottomBar {
             #[cfg(look_macos)]
             Look::MacOs => looks::macos::bottom_bar(self, &theme),
             #[cfg(look_adwaita)]
-            Look::Adwaita => looks::adwaita::bottom_bar(self, &theme),
+            Look::Adwaita => looks::adwaita::bottom_bar(self, &theme, window, cx),
         }
     }
 }

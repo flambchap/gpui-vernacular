@@ -48,12 +48,19 @@ bar, because it holds both text and buttons.
   a way to make them flat in the Adwaita look.
 - **Look options live in the look's module**, not on `BottomBar` itself
   (see "Shared API and look options" in `../vision.md`). `BottomBar` only
-  stores them, behind the look's `cfg`.
+  stores them. They exist in every build (see [looks.md](looks.md)).
+- **Hiding is shared API: `.revealed(bool)`.** Every platform can hide a
+  bar, so it is not a look option: an option other looks ignore would leave
+  the bar visible there. Each look hides it natively: Adwaita animates like
+  `GtkActionBar:revealed`, macOS removes it at once. The animation needs to
+  remember the last value across renders, so the bar keeps a small state
+  (`Window::use_keyed_state`) under its id, `.id(…)`, which defaults to a
+  fixed name. It requests animation frames only while sliding.
 - **Out of scope for now:** icon buttons (need an icon source; SF Symbols
   can't be bundled), transient messages (libadwaita would show these as
   toasts, so they are a separate feature), looks other than macOS and
-  Adwaita, a flat Adwaita bar (it needs to know when content scrolls under
-  it).
+  Adwaita, tracking scrolling for a flat Adwaita bar (the app says whether
+  content is under it), the inactive-window (backdrop) colors.
 
 ## macOS 26 look
 
@@ -90,12 +97,12 @@ background or line, and only shows a shadow when content scrolls under it.
 
 | Property | Value | Source |
 |----------|-------|--------|
-| Native height | 47 px: 6 + 34 (button) + 6, plus the 1 px line | Measured: the bar is 46 px; the line is a box shadow 1 px above it, which we draw as a top border inside |
+| Native height | 47 px: 6 + 34 (button) + 6, plus the 1 px line (46 px in the other styles) | Measured: the bar is 46 px; the line is a box shadow 1 px above it, which we draw as a top border inside |
 | Padding | 6 px all around | `toolbarview > .bottom-bar actionbar > revealer > box`; measured |
 | Gap between items and regions | 6 px | `actionbar` `border-spacing`; measured |
 | Background | `--headerbar-bg-color`: #ffffff (light), #2e2e32 (dark) | CSS `.bottom-bar.raised`; measured |
 | Top line | 1 px `--headerbar-darker-shade-color`: `rgb(0 0 6 / 12%)` (light), `rgb(0 0 12 / 90%)` (dark) | CSS `.bottom-bar.raised.border`; measured #dddddd / #03030e |
-| Text | Adwaita Sans 11 pt, `.dim-label` (55 % of the window text color) | CSS `--dim-opacity`; measured |
+| Text | The user's UI font (Adwaita Sans 11 pt by default), `.dim-label` (55 % of the window text color) | CSS `--dim-opacity`; measured |
 | Text, `BarText::Caption` | 82 % size (12.03 px), still dimmed | CSS `.caption` |
 | Buttons | raised, 34 px, same as elsewhere | Measured: text buttons in an action bar are not flat |
 
@@ -107,8 +114,22 @@ A plain `GtkActionBar` (no toolbar view) differs a little: padding 7 px top,
 | Feature | Status |
 |---------|--------|
 | Caption-sized bar text (`.caption`) | Look option: `adwaita::BottomBarExt::adwaita_text(BarText::Caption)` |
-| Flat and raised (shadow) bar styles | Not yet |
-| Revealing and hiding the bar with an animation (`GtkActionBar:revealed`) | Not yet |
+| Raised bar with a shadow instead of the line (`ADW_TOOLBAR_RAISED`) | Look option: `adwaita_style(BarStyle::Raised)` |
+| Flat bar (`ADW_TOOLBAR_FLAT`, libadwaita's default) | Look option: `adwaita_style(BarStyle::Flat { content_under })` |
+| Revealing and hiding the bar with an animation (`GtkActionBar:revealed`) | Shared API: `BottomBar::revealed`, animated in this look |
+
+Values for the styles, from the stylesheet:
+
+| Style | Background | Above the bar | Source |
+|-------|------------|---------------|--------|
+| `RaisedBorder` | `--headerbar-bg-color` | 1 px `--headerbar-darker-shade-color` | `.bottom-bar.raised.border` |
+| `Raised` | `--headerbar-bg-color` | shadows `0 -1px` and `0 -2px 4px`, both `--headerbar-shade-color` at 50 %: `rgb(0 0 6 / 12%)` light, `/ 36%` dark | `.bottom-bar.raised` |
+| `Flat` | none | while content is under it: a 1 px line and a 4 px gradient fading upwards, `--shade-color` at 75 %: `rgb(0 0 6 / 7%)` light, `/ 25%` dark | `toolbarview.undershoot-bottom scrolledwindow > undershoot.bottom` |
+
+Revealing: `GtkActionBar` wraps its box in a `GtkRevealer` with the
+slide-up transition, GTK's default 250 ms, eased out with a cubic curve. We
+clip the bar to the revealed height, so its top edge shows first, as in GTK.
+The final step is exact: a hidden bar takes no space and isn't drawn.
 
 ## Adding a look
 
