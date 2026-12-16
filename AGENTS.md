@@ -1,4 +1,4 @@
-# Working on gpui-widgets
+# Working on gpui-vernacular
 
 **Goal:** write your desktop UI once, in Rust, and have it look and behave
 natively on macOS, Windows and each major Linux desktop. Then go further on
@@ -26,7 +26,7 @@ Every widget has one shared API, and each look may add **look options**
 for what only its platform offers (see "Shared API and look options" in
 `docs/vision.md`). When you design a widget, list what each platform can
 do beyond the shared API and offer it as a look option, in the look's
-public module (`gpui_widgets::<look>`), rather than leaving it out because
+public module (`gpui_vernacular::<look>`), rather than leaving it out because
 another platform lacks it. Other looks ignore a look option silently.
 Record the platform's extras, and which became look options, in the
 widget's design doc.

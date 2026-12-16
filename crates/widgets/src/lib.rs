@@ -5,14 +5,14 @@
 //! `docs/vision.md` for the design.
 //!
 //! ```ignore
-//! gpui_widgets::init(cx);
+//! gpui_vernacular::init(cx);
 //! // …
-//! div().child(gpui_widgets::Button::new("Advanced…"))
+//! div().child(gpui_vernacular::Button::new("Advanced…"))
 //! ```
 
 #[cfg(not(any(look_macos, look_adwaita)))]
 compile_error!(
-    "gpui-widgets has no look for this target platform yet. \
+    "gpui-vernacular has no look for this target platform yet. \
      Build in debug or enable the `all-looks` feature to use another platform's look."
 );
 

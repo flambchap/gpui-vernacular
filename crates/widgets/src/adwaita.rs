@@ -14,7 +14,7 @@
 //! ```ignore
 //! #[cfg(all(unix, not(target_os = "macos")))]
 //! fn status_bar(bar: BottomBar) -> BottomBar {
-//!     use gpui_widgets::adwaita::{BarText, BottomBarExt};
+//!     use gpui_vernacular::adwaita::{BarText, BottomBarExt};
 //!     bar.adwaita_text(BarText::Caption)
 //! }
 //!

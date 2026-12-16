@@ -10,7 +10,7 @@ repository = "https://github.com/flambchap/gpui-vernacular"
 [workspace.dependencies]
 gpui = "0.2.2"
 log = "0.4"
-gpui-widgets = { path = "crates/widgets" }
+gpui-vernacular = { path = "crates/widgets" }
 
 [profile.release]
 opt-level = 3

@@ -8,7 +8,7 @@ use gpui::{
     App, Application, Bounds, Context, KeyBinding, Menu, MenuItem, Subscription, TitlebarOptions,
     Window, WindowBounds, WindowOptions, actions, div, prelude::*, px, size,
 };
-use gpui_widgets::{BottomBar, Button, ControlSize, Theme};
+use gpui_vernacular::{BottomBar, Button, ControlSize, Theme};
 
 actions!(gallery, [Quit]);
 
@@ -64,7 +64,7 @@ impl Render for Gallery {
 /// draws the bar's text as a caption; other looks ignore the option.
 #[cfg(all(unix, not(target_os = "macos")))]
 fn platform_bar(bar: BottomBar) -> BottomBar {
-    use gpui_widgets::adwaita::{BarText, BottomBarExt};
+    use gpui_vernacular::adwaita::{BarText, BottomBarExt};
     bar.adwaita_text(BarText::Caption)
 }
 
@@ -75,7 +75,7 @@ fn platform_bar(bar: BottomBar) -> BottomBar {
 
 fn main() {
     Application::new().run(|cx: &mut App| {
-        gpui_widgets::init(cx);
+        gpui_vernacular::init(cx);
 
         cx.on_action(|_: &Quit, cx| cx.quit());
         cx.bind_keys([
@@ -83,7 +83,7 @@ fn main() {
             KeyBinding::new("ctrl-q", Quit, None),
         ]);
         cx.set_menus(vec![Menu {
-            name: "gpui-widgets gallery".into(),
+            name: "gpui-vernacular gallery".into(),
             items: vec![MenuItem::action("Quit", Quit)],
         }]);
         cx.on_window_closed(|cx| {
@@ -99,7 +99,7 @@ fn main() {
             WindowOptions {
                 window_bounds: Some(WindowBounds::Maximized(restore_bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("gpui-widgets gallery".into()),
+                    title: Some("gpui-vernacular gallery".into()),
                     ..Default::default()
                 }),
                 ..Default::default()

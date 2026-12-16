@@ -1,4 +1,4 @@
-# gpui-widgets: vision
+# gpui-vernacular: vision
 
 ## Goal
 
@@ -37,7 +37,7 @@ on Linux it is worse than three times: Linux is not one platform. A
 libadwaita app looks alien on KDE Plasma or COSMIC, and the other way
 round.
 
-`gpui-widgets` takes a third way:
+`gpui-vernacular` takes a third way:
 
 - **Write the UI once** with each widget's **shared API**. It works in
   every look and follows each platform's best practices for you, as well as
@@ -76,7 +76,7 @@ round.
 
 ## What it is
 
-`gpui-widgets` is a library of widgets for [GPUI](https://www.gpui.rs) apps
+`gpui-vernacular` is a library of widgets for [GPUI](https://www.gpui.rs) apps
 that look and feel like the native controls of the desktop they run on:
 Cocoa on macOS, Windows 11 controls on Windows, and libadwaita, Breeze,
 COSMIC or elementary OS on Linux.
@@ -142,7 +142,7 @@ This serves two kinds of apps:
 How a look option is offered depends on the case:
 
 - **Extra compilation**, the usual way. Each look has a public module,
-  such as `gpui_widgets::adwaita`, that exists only when the look is
+  such as `gpui_vernacular::adwaita`, that exists only when the look is
   compiled in (see below). It holds extension traits that add the look's
   options to shared widgets, such as `BottomBarExt::adwaita_text`. The app
   puts the code that uses it behind the matching `cfg`, typically one
@@ -151,7 +151,7 @@ How a look option is offered depends on the case:
   ```rust
   #[cfg(all(unix, not(target_os = "macos")))]
   fn status_bar(bar: BottomBar) -> BottomBar {
-      use gpui_widgets::adwaita::{BarText, BottomBarExt};
+      use gpui_vernacular::adwaita::{BarText, BottomBarExt};
       bar.adwaita_text(BarText::Caption)
   }
 
@@ -166,7 +166,7 @@ How a look option is offered depends on the case:
 
 A look can also have **look widgets**: controls that exist only on its
 platform, such as a libadwaita banner. They live in the same public module
-(`gpui_widgets::adwaita::…`), exist only when the look is compiled in, and
+(`gpui_vernacular::adwaita::…`), exist only when the look is compiled in, and
 are used behind the same `cfg` as look options. None exists yet.
 
 Look options never change the shared API: adding one touches only the
@@ -176,7 +176,7 @@ are look options.
 
 | Look      | Module               | Options |
 |-----------|----------------------|---------|
-| `Adwaita` | `gpui_widgets::adwaita` | `BottomBarExt::adwaita_text` |
+| `Adwaita` | `gpui_vernacular::adwaita` | `BottomBarExt::adwaita_text` |
 
 ## Which looks are compiled in
 
@@ -210,11 +210,11 @@ compiled-in looks.
 
 ## Choosing the look at runtime
 
-The app calls `gpui_widgets::init(cx)` once at startup. The look is chosen
+The app calls `gpui_vernacular::init(cx)` once at startup. The look is chosen
 in this order, first match wins:
 
-1. **The app**: `gpui_widgets::set_look(cx, Look::…)`.
-2. **The user**: the `GPUI_WIDGETS_LOOK` environment variable
+1. **The app**: `gpui_vernacular::set_look(cx, Look::…)`.
+2. **The user**: the `GPUI_VERNACULAR_LOOK` environment variable
    (`macos`, `windows11`, `adwaita`, `breeze`, `cosmic`, `elementary`).
    A value naming a
    look that is not compiled in, or an unknown value, is ignored with a

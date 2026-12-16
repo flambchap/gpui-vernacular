@@ -3,7 +3,7 @@
 `Button` is a push button with a text label, drawn in the active look.
 
 ```rust
-use gpui_widgets::Button;
+use gpui_vernacular::Button;
 
 div().child(
     Button::new("Advanced…").on_click(|_event, _window, _cx| {

@@ -7,7 +7,7 @@ use gpui::{App, Global};
 use crate::look_id::LookId;
 
 /// Environment variable a user can set to override the detected look.
-pub const LOOK_ENV_VAR: &str = "GPUI_WIDGETS_LOOK";
+pub const LOOK_ENV_VAR: &str = "GPUI_VERNACULAR_LOOK";
 
 /// The platform style widgets are drawn in.
 ///
@@ -33,7 +33,7 @@ impl Look {
         Look::Adwaita,
     ];
 
-    /// The look's short name, as used by `GPUI_WIDGETS_LOOK`.
+    /// The look's short name, as used by `GPUI_VERNACULAR_LOOK`.
     pub fn name(self) -> &'static str {
         self.id().name()
     }
@@ -75,32 +75,32 @@ impl LookState {
 
 /// Sets up the library. Call once at startup, before opening windows.
 ///
-/// Detects the platform's look and reads `GPUI_WIDGETS_LOOK`.
+/// Detects the platform's look and reads `GPUI_VERNACULAR_LOOK`.
 pub fn init(cx: &mut App) {
     let detected = detect();
     let env = env_look(std::env::var(LOOK_ENV_VAR).ok().as_deref());
     cx.set_global(LookState { detected, env, app: None });
 }
 
-/// Forces a look for the whole app, overriding `GPUI_WIDGETS_LOOK` and
+/// Forces a look for the whole app, overriding `GPUI_VERNACULAR_LOOK` and
 /// detection, and redraws every window.
 pub fn set_look(cx: &mut App, look: Look) {
     state_mut(cx).app = Some(look);
     cx.refresh_windows();
 }
 
-/// The active look: the app's choice, else `GPUI_WIDGETS_LOOK`, else the
+/// The active look: the app's choice, else `GPUI_VERNACULAR_LOOK`, else the
 /// detected one.
 pub fn look(cx: &App) -> Look {
     cx.try_global::<LookState>()
-        .expect("call gpui_widgets::init(cx) before using gpui-widgets")
+        .expect("call gpui_vernacular::init(cx) before using gpui-vernacular")
         .current()
 }
 
 fn state_mut(cx: &mut App) -> &mut LookState {
     assert!(
         cx.has_global::<LookState>(),
-        "call gpui_widgets::init(cx) before using gpui-widgets"
+        "call gpui_vernacular::init(cx) before using gpui-vernacular"
     );
     cx.global_mut::<LookState>()
 }
@@ -111,7 +111,7 @@ fn detect() -> Look {
     Look::from_id(wanted).unwrap_or_else(|| {
         let fallback = Look::ALL[0];
         log::warn!(
-            "gpui-widgets: the `{}` look is not implemented yet; using `{}`",
+            "gpui-vernacular: the `{}` look is not implemented yet; using `{}`",
             wanted.name(),
             fallback.name()
         );
@@ -151,7 +151,7 @@ fn desktop_look(xdg_desktop: Option<&str>) -> LookId {
     }
 }
 
-/// Parses `GPUI_WIDGETS_LOOK`. Unknown or not-compiled-in values are ignored
+/// Parses `GPUI_VERNACULAR_LOOK`. Unknown or not-compiled-in values are ignored
 /// with a warning.
 fn env_look(value: Option<&str>) -> Option<Look> {
     let value = value?.trim();
@@ -161,14 +161,14 @@ fn env_look(value: Option<&str>) -> Option<Look> {
     let Some(id) = LookId::from_name(value) else {
         let names: Vec<&str> = LookId::ALL.iter().map(|id| id.name()).collect();
         log::warn!(
-            "gpui-widgets: unknown {LOOK_ENV_VAR}={value}; expected one of {}",
+            "gpui-vernacular: unknown {LOOK_ENV_VAR}={value}; expected one of {}",
             names.join(", ")
         );
         return None;
     };
     let look = Look::from_id(id);
     if look.is_none() {
-        log::warn!("gpui-widgets: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it");
+        log::warn!("gpui-vernacular: {LOOK_ENV_VAR}={value} is not compiled into this build; ignoring it");
     }
     look
 }

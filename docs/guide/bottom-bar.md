@@ -15,7 +15,7 @@ space, then put the bar last:
 
 ```rust
 use gpui::{Context, Render, Window, div, prelude::*};
-use gpui_widgets::{BottomBar, Button, ControlSize, Theme};
+use gpui_vernacular::{BottomBar, Button, ControlSize, Theme};
 
 struct MyView;
 
@@ -132,7 +132,7 @@ fn render_bar(&self) -> BottomBar {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn status_bar(bar: BottomBar) -> BottomBar {
-    use gpui_widgets::adwaita::{BarText, BottomBarExt};
+    use gpui_vernacular::adwaita::{BarText, BottomBarExt};
     bar.adwaita_text(BarText::Caption)
 }
 
@@ -143,7 +143,7 @@ fn status_bar(bar: BottomBar) -> BottomBar {
 ```
 
 On Linux, if the user picks another look (for example
-`GPUI_WIDGETS_LOOK=breeze`, once it exists), the option is ignored, so you
+`GPUI_VERNACULAR_LOOK=breeze`, once it exists), the option is ignored, so you
 don't need to check the look yourself.
 
 | Option | Values | Default |

@@ -1,4 +1,4 @@
-# gpui-widgets
+# gpui-vernacular
 
 Widgets for [GPUI](https://www.gpui.rs) apps that look and behave like the
 native controls of the desktop they run on.
@@ -16,7 +16,7 @@ in common. So the usual advice is to write the business logic once and the
 UI once per operating system, and on Linux that means more than once, since
 a libadwaita app looks alien on KDE Plasma or COSMIC.
 
-`gpui-widgets` gives every widget one **shared API** that draws natively in
+`gpui-vernacular` gives every widget one **shared API** that draws natively in
 every **look** (macOS, Windows 11, libadwaita, Breeze, COSMIC, elementary
 OS). Where you want more of one platform, **look options** and **look
 widgets** give it to you behind Rust's `cfg`. Everything is drawn by GPUI on
@@ -28,7 +28,7 @@ See [docs/vision.md](docs/vision.md) for the full design.
 
 ```rust
 use gpui::{Context, Render, Window, div, prelude::*};
-use gpui_widgets::{BottomBar, Button, ControlSize, Theme};
+use gpui_vernacular::{BottomBar, Button, ControlSize, Theme};
 
 struct Editor;
 
@@ -57,7 +57,7 @@ impl Render for Editor {
 }
 ```
 
-Call `gpui_widgets::init(cx)` once at startup. `cargo run --bin gallery`
+Call `gpui_vernacular::init(cx)` once at startup. `cargo run --bin gallery`
 shows the widgets in the current look.
 
 ## Status

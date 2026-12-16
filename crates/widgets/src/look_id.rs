@@ -4,7 +4,7 @@
 //!
 //! This file is shared: `build.rs` includes it with `#[path]` to decide which
 //! looks to compile, and the library uses it for detection and for parsing
-//! `GPUI_WIDGETS_LOOK`. It must not depend on anything outside `core`.
+//! `GPUI_VERNACULAR_LOOK`. It must not depend on anything outside `core`.
 
 /// Identifies a look. Unlike the public [`Look`](crate::Look), every look has
 /// a variant here, even when it is not compiled into this build.
@@ -28,7 +28,7 @@ impl LookId {
         LookId::Elementary,
     ];
 
-    /// Short name, as used by `GPUI_WIDGETS_LOOK` and the `look_<name>` cfg.
+    /// Short name, as used by `GPUI_VERNACULAR_LOOK` and the `look_<name>` cfg.
     pub(crate) const fn name(self) -> &'static str {
         match self {
             LookId::MacOs => "macos",

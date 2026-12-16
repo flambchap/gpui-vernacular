@@ -1,4 +1,4 @@
-# gpui-widgets
+# gpui-vernacular
 
 A library of GPUI widgets that look and feel like the native controls of the
 desktop they run on.

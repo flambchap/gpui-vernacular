@@ -1,5 +1,5 @@
 [package]
-name = "gpui-widgets"
+name = "gpui-vernacular"
 version = "0.1.0"
 description = "GPUI widgets that look and feel native on macOS, Windows and Linux desktops"
 edition.workspace = true
