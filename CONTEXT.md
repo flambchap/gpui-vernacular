@@ -9,7 +9,7 @@ desktop they run on.
 
 **Look**:
 The visual style of one platform's design system (macOS 26, Windows 11,
-libadwaita, Breeze, COSMIC, elementary OS) that every widget is drawn in.
+libadwaita, Breeze, COSMIC) that every widget is drawn in.
 _Avoid_: Theme, skin, style
 
 **Shared API**:

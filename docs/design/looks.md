@@ -18,8 +18,8 @@ Linux has a fallback.
 
 Linux falls back to Adwaita because Linux desktops without a design system
 of their own (Xfce, Cinnamon, MATE, …) mostly run GTK apps, and on current
-Ubuntu GNOME apps are libadwaita. A planned look (Breeze, COSMIC,
-elementary) also falls back to Adwaita until it lands; the log says so at
+Ubuntu GNOME apps are libadwaita. A planned look (Breeze, COSMIC)
+also falls back to Adwaita until it lands; the log says so at
 `info` level. Before this rule, the fallback was the first compiled-in look,
 which in a debug build on KDE was `MacOs`.
 

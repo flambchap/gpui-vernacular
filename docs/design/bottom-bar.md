@@ -135,7 +135,7 @@ The final step is exact: a hidden bar takes no space and isn't drawn.
 
 Add a `bottom_bar(bar, theme)` function to the look's module, fill in
 `Colors::bottom_bar` in its theme, and add the match arm in
-`BottomBar::render`. Native references: Adwaita and elementary use
+`BottomBar::render`. Native references: Adwaita uses
 `GtkActionBar`; Breeze uses `QStatusBar`; Windows 11 and COSMIC have no
 widget, so copy a first-party app (Notepad, COSMIC Files). Add the values
 here, in a section per look.

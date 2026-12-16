@@ -57,13 +57,11 @@ fn look_for_name(name: &str) -> Option<LookId> {
     let look = match name.as_str() {
         "cosmic" => LookId::Cosmic,
         "kde" | "plasma" | "plasmawayland" | "plasmax11" | "kde-plasma" | "lxqt" => LookId::Breeze,
-        "pantheon" => LookId::Elementary,
         "gnome" | "gnome-classic" | "gnome-xorg" | "gnome-wayland" | "gnome-flashback"
-        | "ubuntu" | "ubuntu-xorg" | "ubuntu-wayland" | "unity" | "budgie" | "budgie-desktop"
-        | "x-cinnamon" | "cinnamon" | "cinnamon2d" | "xfce" | "mate" | "deepin" | "lxde"
-        | "enlightenment" | "phosh" | "sway" | "hyprland" | "niri" | "i3" | "openbox" => {
-            LookId::Adwaita
-        }
+        | "ubuntu" | "ubuntu-xorg" | "ubuntu-wayland" | "unity" | "pantheon" | "budgie"
+        | "budgie-desktop" | "x-cinnamon" | "cinnamon" | "cinnamon2d" | "xfce" | "mate"
+        | "deepin" | "lxde" | "enlightenment" | "phosh" | "sway" | "hyprland" | "niri" | "i3"
+        | "openbox" => LookId::Adwaita,
         _ => return None,
     };
     Some(look)
@@ -86,8 +84,7 @@ fn look_for_process(name: &str) -> Option<LookId> {
     match name {
         "cosmic-comp" | "cosmic-session" | "cosmic-panel" => Some(LookId::Cosmic),
         "plasmashell" | "kwin_wayland" | "kwin_x11" | "lxqt-session" => Some(LookId::Breeze),
-        "gala" | "io.elementary.wingpanel" => Some(LookId::Elementary),
-        "gnome-shell" | "cinnamon" | "xfce4-session" | "mate-session" | "budgie-wm" => {
+        "gnome-shell" | "gala" | "cinnamon" | "xfce4-session" | "mate-session" | "budgie-wm" => {
             Some(LookId::Adwaita)
         }
         _ => None,
@@ -277,7 +274,7 @@ mod tests {
             ("COSMIC", Some(LookId::Cosmic)),
             ("pop:COSMIC", Some(LookId::Cosmic)),
             ("pop:GNOME", Some(LookId::Adwaita)),
-            ("Pantheon", Some(LookId::Elementary)),
+            ("Pantheon", Some(LookId::Adwaita)),
             ("nonsense", None),
         ];
         for (desktop, expected) in cases {
@@ -316,7 +313,7 @@ mod tests {
             Some(LookId::Cosmic)
         );
         assert_eq!(detect(&[], &["plasmashell"]), Some(LookId::Breeze));
-        assert_eq!(detect(&[], &["gala"]), Some(LookId::Elementary));
+        assert_eq!(detect(&[], &["gala"]), Some(LookId::Adwaita));
         assert_eq!(detect(&[], &["gnome-shell"]), Some(LookId::Adwaita));
         assert_eq!(detect(&[], &["bash"]), None);
     }

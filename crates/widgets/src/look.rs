@@ -206,7 +206,7 @@ mod tests {
         assert_eq!(env_look(Some("")), None);
         assert_eq!(env_look(Some("nonsense")), None);
         // Known, but not implemented, so never compiled in.
-        assert_eq!(env_look(Some("elementary")), None);
+        assert_eq!(env_look(Some("cosmic")), None);
         #[cfg(look_macos)]
         assert_eq!(env_look(Some(" MacOS ")), Some(Look::MacOs));
         #[cfg(look_adwaita)]

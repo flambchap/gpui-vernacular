@@ -15,17 +15,15 @@ pub(crate) enum LookId {
     Adwaita,
     Breeze,
     Cosmic,
-    Elementary,
 }
 
 impl LookId {
-    pub(crate) const ALL: [LookId; 6] = [
+    pub(crate) const ALL: [LookId; 5] = [
         LookId::MacOs,
         LookId::Windows11,
         LookId::Adwaita,
         LookId::Breeze,
         LookId::Cosmic,
-        LookId::Elementary,
     ];
 
     /// Short name, as used by `GPUI_VERNACULAR_LOOK` and the `look_<name>` cfg.
@@ -36,7 +34,6 @@ impl LookId {
             LookId::Adwaita => "adwaita",
             LookId::Breeze => "breeze",
             LookId::Cosmic => "cosmic",
-            LookId::Elementary => "elementary",
         }
     }
 

@@ -33,12 +33,7 @@ fn main() {
     let native: &[LookId] = match os.as_str() {
         "macos" => &[LookId::MacOs],
         "windows" => &[LookId::Windows11],
-        _ if unix => &[
-            LookId::Adwaita,
-            LookId::Breeze,
-            LookId::Cosmic,
-            LookId::Elementary,
-        ],
+        _ if unix => &[LookId::Adwaita, LookId::Breeze, LookId::Cosmic],
         _ => &[],
     };
 

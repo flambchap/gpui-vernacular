@@ -17,8 +17,7 @@ UI once per operating system, and on Linux that means more than once, since
 a libadwaita app looks alien on KDE Plasma or COSMIC.
 
 `gpui-vernacular` gives every widget one **shared API** that draws natively in
-every **look** (macOS, Windows 11, libadwaita, Breeze, COSMIC, elementary
-OS). Where you want more of one platform, **look options** give it to you
+every **look** (macOS, Windows 11, libadwaita, Breeze, COSMIC). Where you want more of one platform, **look options** give it to you
 in the same code, with no `cfg`: each look draws its own and ignores the
 others'. Controls only one platform has will be **look widgets**. Everything is drawn by GPUI on
 the GPU, so apps are fast and light compared with WebView-based ones.
@@ -76,7 +75,6 @@ Early. Widgets: `Button`, `BottomBar`. Each has a guide in
 | `Windows11`  | Windows 11          | Planned |
 | `Breeze`     | KDE Plasma 6        | Planned |
 | `Cosmic`     | COSMIC              | Planned |
-| `Elementary` | elementary OS       | Planned |
 
 ## License
 

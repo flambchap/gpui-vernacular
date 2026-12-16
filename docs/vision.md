@@ -86,8 +86,8 @@ round.
 
 `gpui-vernacular` is a library of widgets for [GPUI](https://www.gpui.rs) apps
 that look and feel like the native controls of the desktop they run on:
-Cocoa on macOS, Windows 11 controls on Windows, and libadwaita, Breeze,
-COSMIC or elementary OS on Linux.
+Cocoa on macOS, Windows 11 controls on Windows, and libadwaita, Breeze
+or COSMIC on Linux.
 
 A GPUI app built with these widgets should not look like a web page or a
 custom-themed game UI. A button on macOS should look and behave like an
@@ -104,7 +104,7 @@ button.
   widget API.
 - **Modern designs only.** Each look copies the current design of its
   platform and nothing older: macOS 26 (Tahoe), Windows 11, libadwaita,
-  KDE Plasma 6 Breeze, COSMIC, elementary OS.
+  KDE Plasma 6 Breeze, COSMIC.
 - **Close, not pixel-perfect.** The goal is that the widget feels native to
   someone used to the platform: sizes, shapes, colors, fonts and behavior
   (for example, macOS buttons have no hover effect). Exact pixel matching is
@@ -119,7 +119,6 @@ button.
 | `Adwaita`   | GNOME (libadwaita)    | Started |
 | `Breeze`    | KDE Plasma 6 (Qt 6)   | Planned |
 | `Cosmic`    | COSMIC (libcosmic)    | Planned |
-| `Elementary`| elementary OS (Pantheon, Granite) | Planned |
 
 Linux desktops without a design system of their own (Xfce, Cinnamon,
 MATE, Budgie, LXQt, …) use whichever GTK or Qt theme the user picked. The
@@ -190,13 +189,13 @@ are look options.
 Looks the target platform can never use are left out of release builds, to
 keep apps small.
 
-| Build                          | Looks compiled in                 |
-|--------------------------------|-----------------------------------|
-| Release, macOS                 | `MacOs`                           |
-| Release, Windows               | `Windows11`                       |
-| Release, Linux and other Unix  | `Adwaita`, `Breeze`, `Cosmic`, `Elementary` |
-| Debug (any platform)           | All                               |
-| Any build with `all-looks`     | All                               |
+| Build                          | Looks compiled in             |
+|--------------------------------|-------------------------------|
+| Release, macOS                 | `MacOs`                       |
+| Release, Windows               | `Windows11`                   |
+| Release, Linux and other Unix  | `Adwaita`, `Breeze`, `Cosmic` |
+| Debug (any platform)           | All                           |
+| Any build with `all-looks`     | All                           |
 
 Debug builds include every look so any look can be previewed on any
 machine. The `all-looks` Cargo feature forces them into a release build
@@ -228,7 +227,7 @@ in this order, first match wins:
 
 1. **The app**: `gpui_vernacular::set_look(cx, Look::…)`.
 2. **The user**: the `GPUI_VERNACULAR_LOOK` environment variable
-   (`macos`, `windows11`, `adwaita`, `breeze`, `cosmic`, `elementary`).
+   (`macos`, `windows11`, `adwaita`, `breeze`, `cosmic`).
    A value naming a
    look that is not compiled in, or an unknown value, is ignored with a
    warning.
@@ -244,8 +243,7 @@ in this order, first match wins:
      |--------------------------------|--------------|
      | COSMIC                         | `Cosmic`     |
      | KDE Plasma, LXQt               | `Breeze`     |
-     | Pantheon                       | `Elementary` |
-     | GNOME, Cinnamon, Xfce, MATE, Budgie, Deepin, a bare window manager, … | `Adwaita` |
+     | GNOME, Cinnamon, Xfce, MATE, Budgie, Pantheon, Deepin, a bare window manager, … | `Adwaita` |
 
      When nothing names the desktop, or its look is not available yet,
      the look is `Adwaita`. Only Linux has this fallback. Details in
